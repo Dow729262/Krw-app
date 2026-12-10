@@ -8,22 +8,56 @@ import sys
 import time
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from io import BytesIO
+
+try:  # Pillow уменьшает фото товаров; без него приложение берёт фото прямо с сайта
+    from PIL import Image
+except ImportError:
+    Image = None
 
 BASE = os.getenv("SHOP_BASE", "https://archivep.kr").rstrip("/")
 OUT = os.getenv("PRICES_FILE", "prices.json")
-DELAY = float(os.getenv("CRAWL_DELAY", "0.8"))  # пауза между запросами, чтобы не нагружать магазин
+IMG_DIR = os.getenv("IMG_DIR", "img")  # маленькие копии фото товаров, лежат рядом с приложением
+DELAY = float(os.getenv("CRAWL_DELAY", "0.4"))  # пауза между запросами в каждом потоке, чтобы не нагружать магазин
+THREADS = int(os.getenv("CRAWL_THREADS", "5"))
+MAX_ID = int(os.getenv("SCAN_MAX_ID", "2000"))   # до какого номера искать товары при первом полном обходе
+AHEAD = 120                                      # насколько дальше последнего известного номера искать новинки
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
 
 
-def get(url: str) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "ko,en;q=0.8"})
+def get_bytes(url: str) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "ko,en;q=0.8", "Referer": BASE + "/"})
     with urllib.request.urlopen(req, timeout=30) as r:
         data = r.read()
     if data[:2] == b"\x1f\x8b":
         data = gzip.decompress(data)
-    return data.decode("utf-8", "replace")
+    return data
+
+
+def get(url: str) -> str:
+    return get_bytes(url).decode("utf-8", "replace")
+
+
+def thumbnail(pid: str, src: str, old: dict):
+    """Сохраняет фото товара 360 px в img/<номер>.webp; повторно не качает, если фото то же."""
+    if not Image or not src:
+        return None
+    path = f"{IMG_DIR}/{pid}.webp"
+    if old.get("iu") == src and os.path.exists(path):
+        return path
+    try:
+        im = Image.open(BytesIO(get_bytes(src)))
+        im = im.convert("RGBA") if im.mode in ("P", "LA", "RGBA") else im.convert("RGB")
+        im.thumbnail((360, 360))
+        os.makedirs(IMG_DIR, exist_ok=True)
+        im.save(path, "WEBP", quality=78, method=6)
+        return path
+    except Exception as e:  # noqa: BLE001
+        print(f"фото {pid}: {e}")
+        return None
 
 
 def product_id(url: str):
@@ -53,26 +87,6 @@ def from_sitemap() -> dict:
     return found
 
 
-def from_listing() -> dict:
-    """Запасной путь: обходим страницы каталога «ALL», пока появляются новые товары."""
-    found = {}
-    for page in range(1, 120):
-        try:
-            text = get(f"{BASE}/product/list.html?cate_no=72&page={page}")
-        except Exception as e:  # noqa: BLE001
-            print(f"каталог, стр. {page}: {e}")
-            break
-        before = len(found)
-        for href in re.findall(r'href="([^"]*/product/[^"]+)"', text):
-            href = urllib.parse.urljoin(BASE + "/", html.unescape(href))
-            if (pid := product_id(href)):
-                found.setdefault(pid, href)
-        if len(found) == before:
-            break
-        time.sleep(DELAY)
-    return found
-
-
 def meta(page: str, name: str):
     for tag in re.findall(r"<meta\b[^>]*>", page, re.I):
         if re.search(rf'(?:property|name)\s*=\s*["\']{re.escape(name)}["\']', tag, re.I):
@@ -88,6 +102,12 @@ def num(s) -> int:
 
 
 def parse(page: str, url: str):
+    is_product = bool(meta(page, "product:price:amount")) or (meta(page, "og:type") or "").lower() == "product"
+    if not is_product:
+        return None
+    pretty = meta(page, "og:url")
+    if pretty and pretty.startswith("http"):
+        url = pretty
     full = num(meta(page, "product:price:amount"))
     price = num(meta(page, "product:sale_price:amount")) or full
     if not price:
@@ -101,53 +121,111 @@ def parse(page: str, url: str):
     if image.startswith("//"):
         image = "https:" + image
     avail = (meta(page, "product:availability") or "").lower()
-    sold = "out of stock" in avail or "oos" == avail or bool(
+    sold = "out of stock" in avail or "oos" == avail or "품절 상품입니다" in page or bool(
         re.search(r'class="[^"]*\bbtnSoldout\b(?![^"]*\bdisplaynone\b)[^"]*"', page))
     item = {"t": title, "p": price, "i": image, "u": url}
     if full > price:
         item["f"] = full
     if sold:
         item["s"] = 1
+    desc = meta(page, "og:description") or meta(page, "description") or ""
+    desc = re.sub(r"\s+", " ", desc).strip()
+    if desc and desc != title:
+        item["d"] = desc[:260]
+    opts, sold_opts = options(page)
+    if opts:
+        item["o"] = opts
+    if sold_opts:
+        item["x"] = sold_opts
     return item
 
 
+def options(page: str):
+    """Варианты товара из выпадающих списков (размеры, цвета и т.п.). Возвращает (все, распроданные)."""
+    opts, sold = [], []
+    for sel in re.findall(r"<select\b[^>]*(?:product_option|option)[^>]*>(.*?)</select>", page, re.S | re.I):
+        for value, text in re.findall(r"<option\b[^>]*?value\s*=\s*[\"']([^\"']*)[\"'][^>]*>(.*?)</option>", sel, re.S | re.I):
+            text = html.unescape(re.sub(r"<[^>]+>", "", text)).strip()
+            if (value in ("", "*", "**") or not text or "필수" in text or "선택" in text or set(text) <= set("-= ")
+                    or "배송" in text):  # выбор доставки (국내배송 / 해외배송) — не вариант товара
+                continue
+            is_sold = "품절" in text
+            text = re.sub(r"\s*\[?\s*품절\s*\]?", "", text).strip()
+            if text and text not in opts:
+                opts.append(text)
+                if is_sold:
+                    sold.append(text)
+    return opts[:20], sold
+
+
+def detail_url(pid: str) -> str:
+    return f"{BASE}/product/detail.html?product_no={pid}"
+
+
+def fetch_item(pid: str, url: str):
+    try:
+        item = parse(get(url), url)
+    except Exception as e:  # noqa: BLE001
+        msg = str(e)
+        item = None if ("404" in msg or "410" in msg) else ("error", msg)
+    time.sleep(DELAY)
+    return pid, item
+
+
 def main() -> int:
+    try:
+        prev_data = json.load(open(OUT, encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        prev_data = {}
+    old = prev_data.get("products", {})
+    # полный перебор всех номеров: при ручном запуске (Run workflow) и если полного обхода ещё не было
+    full = os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch" or not prev_data.get("full") or os.getenv("FULL_SCAN") == "1"
+
+    # 1) какие номера товаров проверять: из карты сайта, из прошлого каталога и перебором номеров
     links = from_sitemap()
     print(f"в карте сайта товаров: {len(links)}")
-    if len(links) < 20:
-        extra = from_listing()
-        print(f"в каталоге товаров: {len(extra)}")
-        for k, v in extra.items():
-            links.setdefault(k, v)
-    if not links:
-        print("не нашёл ни одного товара — оставляю старый prices.json")
-        return 1
+    for pid, item in old.items():
+        links.setdefault(pid, detail_url(pid))
+    known_max = max([int(k) for k in links] or [0])
+    # первый запуск — полный перебор; потом только номера после последнего известного (новинки)
+    top = max(MAX_ID, known_max + AHEAD) if full else known_max + AHEAD
+    start = 1 if full else max(1, known_max - 10)
+    for n in range(start, top + 1):
+        links.setdefault(str(n), detail_url(str(n)))
+    print(f"{'ПОЛНЫЙ обход' if full else 'Обычный обход'}: проверяю номеров {len(links)} (перебор {start}–{top})")
 
-    try:
-        old = json.load(open(OUT, encoding="utf-8")).get("products", {})
-    except (FileNotFoundError, ValueError):
-        old = {}
+    # 2) обходим в несколько потоков
+    products, errors = {}, 0
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    with ThreadPoolExecutor(THREADS) as pool:
+        for done, (pid, item) in enumerate(pool.map(lambda kv: fetch_item(*kv), links.items()), 1):
+            if isinstance(item, tuple):      # страница не открылась — оставляем прошлую цену
+                errors += 1
+                if pid in old:
+                    products[pid] = old[pid]
+                continue
+            if item:
+                thumb = thumbnail(pid, item["i"], old.get(pid, {}))
+                if thumb:
+                    item["th"], item["iu"] = thumb, item["i"]
+                # дата, когда товар впервые попал в каталог (для плашки «Новинка» в магазине);
+                # при самом первом полном обходе старые товары новинками не считаем
+                first_seen = old.get(pid, {}).get("n")
+                if first_seen:
+                    item["n"] = first_seen
+                elif prev_data.get("full"):
+                    item["n"] = today
+                products[pid] = item
+            if done % 200 == 0:
+                print(f"  проверено {done}/{len(links)}, найдено товаров: {len(products)}")
 
-    products, failed = {}, 0
-    for n, (pid, url) in enumerate(sorted(links.items(), key=lambda kv: int(kv[0])), 1):
-        try:
-            item = parse(get(url), url)
-        except Exception as e:  # noqa: BLE001
-            item = None
-            print(f"[{n}/{len(links)}] {pid}: ошибка {e}")
-        if item:
-            products[pid] = item
-        else:
-            failed += 1
-            if pid in old:  # страница временно не открылась — оставляем прошлую цену
-                products[pid] = old[pid]
-        time.sleep(DELAY)
-
-    print(f"готово: {len(products)} товаров, не удалось прочитать: {failed}")
+    print(f"готово: {len(products)} товаров, ошибок сети: {errors}")
     if not products or len(products) < len(old) // 2:
         print("слишком мало товаров по сравнению с прошлым разом — не перезаписываю prices.json")
         return 1
-    data = {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "products": products}
+    data = {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "full": 1 if (full or prev_data.get("full")) else 0, "count": len(products),
+            "products": dict(sorted(products.items(), key=lambda kv: int(kv[0])))}
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
     return 0
