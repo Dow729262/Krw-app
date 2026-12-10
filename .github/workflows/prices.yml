@@ -1,0 +1,30 @@
+name: Цены ARCHIVE.P
+
+on:
+  schedule:
+    - cron: "17 */8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: prices
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Установить Pillow (уменьшает фото товаров)
+        run: python3 -m pip install --quiet --user --break-system-packages pillow || python3 -m pip install --quiet --user pillow || echo "Pillow не установился, фото будут браться прямо с сайта"
+      - name: Собрать цены
+        run: python3 update_prices.py
+      - name: Сохранить prices.json
+        run: |
+          git config user.name "prices-bot"
+          git config user.email "prices-bot@users.noreply.github.com"
+          git add prices.json
+          if [ -d img ]; then git add img; fi
+          if git diff --cached --quiet; then echo "Цены не изменились"; else git commit -m "Обновление цен ARCHIVE.P" && git push; fi
