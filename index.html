@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Курс воны</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #ffffff);
+    --text: var(--tg-theme-text-color, #1b1d22);
+    --hint: var(--tg-theme-hint-color, #8a8f98);
+    --card: var(--tg-theme-secondary-bg-color, #f1f3f6);
+    --accent: var(--tg-theme-button-color, #2f6fde);
+    --accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --up: #c8323b;   /* красный из флага Кореи */
+    --down: #1f4fa8; /* синий из флага Кореи */
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-tg]) { --bg:#17191d; --text:#eef0f3; --hint:#8d939c; --card:#22252b; --up:#ff6b72; --down:#7aa2ff; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 440px; margin: 0 auto;
+    padding: calc(20px + env(safe-area-inset-top, 0px)) 18px calc(24px + env(safe-area-inset-bottom, 0px)); }
+  .rate { font-size: 44px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin: 4px 0 0; }
+  .sub { color: var(--hint); margin: 0; }
+  .delta { font-weight: 600; }
+  .delta.up { color: var(--up); } .delta.down { color: var(--down); }
+  .conv { background: var(--card); border-radius: 18px; padding: 6px 16px; margin-top: 24px; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 12px 0; }
+  .row + .row { border-top: 1px solid color-mix(in srgb, var(--hint) 25%, transparent); }
+  .row input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text);
+    font: 600 26px/1.2 inherit; font-variant-numeric: tabular-nums; padding: 0; }
+  .row input:focus { outline: none; }
+  .row:focus-within { box-shadow: inset 3px 0 0 var(--accent); margin-left: -16px; padding-left: 13px; }
+  .cur { font-weight: 700; font-size: 20px; color: var(--hint); width: 28px; text-align: right; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .chips button { border: 0; border-radius: 999px; padding: 8px 14px; background: var(--card); color: var(--text); font: inherit; font-size: 14px; }
+  .chips button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .note { color: var(--hint); font-size: 13px; margin-top: 22px; }
+  .error { color: var(--up); }
+</style>
+</head>
+<body>
+<main>
+  <p class="sub" id="date">Загружаю курс…</p>
+  <p class="rate" id="rate">—</p>
+  <p class="sub"><span id="inverse"></span> <span class="delta" id="delta"></span></p>
+
+  <section class="conv" aria-label="Конвертер">
+    <div class="row"><input id="krw" inputmode="decimal" aria-label="Сумма в вонах" placeholder="0"><span class="cur">₩</span></div>
+    <div class="row"><input id="rub" inputmode="decimal" aria-label="Сумма в рублях" placeholder="0"><span class="cur">₽</span></div>
+  </section>
+
+  <div class="chips" aria-label="Быстрые суммы в вонах">
+    <button data-krw="10000">10 000 ₩</button>
+    <button data-krw="45000">45 000 ₩</button>
+    <button data-krw="57000">57 000 ₩</button>
+    <button data-krw="100000">100 000 ₩</button>
+  </div>
+
+  <p class="note">Курс ЦБ РФ, обновляется раз в сутки.</p>
+</main>
+
+<script>
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg && tg.initData !== undefined) { document.documentElement.dataset.tg = "1"; tg.ready(); tg.expand(); }
+
+  const $ = id => document.getElementById(id);
+  const fmt = (x, d = 2) => x.toLocaleString("ru-RU", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const parse = s => parseFloat(String(s).replace(/\s/g, "").replace(",", ".")) || 0;
+  let rate = 0; // рублей за 1 вону
+
+  async function load() {
+    try {
+      const r = await fetch("https://www.cbr-xml-daily.ru/daily_json.js", { cache: "no-store" });
+      const data = await r.json();
+      const v = data.Valute.KRW;
+      rate = v.Value / v.Nominal;
+      const prev = v.Previous / v.Nominal;
+      const pct = (rate - prev) / prev * 100;
+      $("rate").textContent = `1 ₩ = ${fmt(rate, 4)} ₽`;
+      $("inverse").textContent = `1 ₽ = ${fmt(1 / rate)} ₩`;
+      const d = $("delta");
+      d.textContent = pct === 0 ? "· без изменений" : `${pct > 0 ? "▲" : "▼"} ${fmt(Math.abs(pct))}% за день`;
+      d.className = "delta " + (pct > 0 ? "up" : pct < 0 ? "down" : "");
+      $("date").textContent = "Курс ЦБ на " + new Date(data.Date).toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+      fromKrw();
+    } catch (e) {
+      $("date").innerHTML = '<span class="error">Не удалось загрузить курс. Проверьте интернет и откройте приложение снова.</span>';
+    }
+  }
+
+  function fromKrw() {
+    if (!rate) return;
+    const krw = parse($("krw").value);
+    if (!krw) { $("rub").value = ""; return; }
+    $("rub").value = fmt(krw * rate);
+  }
+
+  function fromRub() {
+    if (!rate) return;
+    const rub = parse($("rub").value);
+    if (!rub) { $("krw").value = ""; return; }
+    $("krw").value = fmt(rub / rate, 0);
+  }
+
+  $("krw").addEventListener("input", fromKrw);
+  $("rub").addEventListener("input", fromRub);
+  document.querySelectorAll(".chips button").forEach(b => b.addEventListener("click", () => {
+    $("krw").value = fmt(+b.dataset.krw, 0);
+    fromKrw();
+    tg && tg.HapticFeedback && tg.HapticFeedback.selectionChanged();
+  }));
+
+  load();
+</script>
+</body>
+</html>
