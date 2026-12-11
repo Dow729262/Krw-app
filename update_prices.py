@@ -302,6 +302,40 @@ def fetch_item(pid: str, url: str):
     return pid, item
 
 
+# разделы сайта, на которые ведут баннеры: номер раздела -> вид страницы
+BANNER_CATS = {126: "project", 121: "list", 119: "list", 120: "list", 111: "project", 112: "project",
+               98: "project", 95: "project", 96: "project", 97: "project", 90: "list", 153: "list"}
+
+
+def category_ids(cate: int, kind: str) -> list:
+    """Номера товаров раздела в том порядке, как на сайте (все страницы)."""
+    ids, seen = [], set()
+    for page in range(1, 11):
+        html = get(f"{BASE}/product/{kind}.html?cate_no={cate}&page={page}")
+        found = re.findall(r"/product/[^\"'\s<>]*?/(\d+)/category/%d/" % cate, html)
+        found += re.findall(r"product_no=(\d+)[^\"'<>]*?cate_no=%d\b" % cate, html)
+        new = [i for i in found if i not in seen]
+        if not new:
+            break
+        for i in new:
+            seen.add(i); ids.append(i)
+        time.sleep(DELAY)
+    return ids
+
+
+def collect_cats(prev: dict) -> dict:
+    cats = {}
+    for cate, kind in BANNER_CATS.items():
+        try:
+            ids = category_ids(cate, kind)
+        except Exception as e:  # сайт не ответил — оставляем прошлый состав раздела
+            print(f"раздел {cate}: ошибка {e}")
+            ids = []
+        cats[str(cate)] = ids or prev.get(str(cate), [])
+        print(f"раздел {cate}: {len(cats[str(cate)])} товаров")
+    return cats
+
+
 def main() -> int:
     try:
         prev_data = json.load(open(OUT, encoding="utf-8"))
@@ -383,6 +417,7 @@ def main() -> int:
             "stats": {"checked": len(links), "errors": errors, "error_kinds": error_kinds,
                       "sold": sum(1 for x in products.values() if x.get("s"))},
             "debug": DEBUG,
+            "cats": collect_cats(prev_data.get("cats") or {}),
             "products": dict(sorted(products.items(), key=lambda kv: int(kv[0])))}
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))

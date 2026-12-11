@@ -178,6 +178,17 @@
     opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; white-space: nowrap; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+  /* ---------- Баннеры-подборки, как на главной сайта ---------- */
+  .banners { margin: 0 -12px 6px; }
+  .bn-strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; gap: 10px; padding: 0 12px; scroll-padding: 0 12px; }
+  .bn-strip::-webkit-scrollbar { display: none; }
+  .bn { flex: 0 0 100%; scroll-snap-align: start; border-radius: 18px; overflow: hidden; background: var(--soft); aspect-ratio: 3 / 4; max-height: 70vh; padding: 0; display: block; }
+  .bn img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .bn-dots { display: flex; justify-content: center; gap: 6px; padding: 10px 0 2px; }
+  .bn-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--hint); opacity: .45; transition: width .25s, opacity .25s; }
+  .bn-dots i.on { width: 18px; opacity: 1; background: var(--text); }
+  .filt-tags button.bn-tag { background: var(--accent, var(--text)); color: var(--bg); }
+
   /* ---------- Плавность: кнопки проминаются при нажатии, всё появляется мягко ---------- */
   html { -webkit-tap-highlight-color: transparent; }
   button, .card, a.linkish, .orig summary { transition: transform .32s cubic-bezier(.3,1.6,.5,1), background-color .2s, color .2s, box-shadow .2s, opacity .2s; }
@@ -214,6 +225,11 @@
     <h1 class="brand">ARCHIVE.P<small id="sub">Загружаю каталог…</small></h1>
 
   </header>
+
+  <section class="banners" id="banners" aria-label="Подборки" hidden>
+    <div class="bn-strip" id="bnStrip"></div>
+    <div class="bn-dots" id="bnDots" aria-hidden="true"></div>
+  </section>
 
   <div class="tools">
     <div class="search">
@@ -332,6 +348,25 @@ const HEROES = [
 // ---------- Цены: в вонах, в том же виде, что на сайте ARCHIVE.P (139,000원) ----------
 const won = krw => Math.round(krw).toLocaleString("en-US") + "원";
 
+// ---------- Баннеры: картинка в папке banners/ и куда ведёт (раздел сайта или товар) ----------
+// Порядок — как на главной ARCHIVE.P. Баннер без картинки в репозитории просто не показывается.
+const BANNERS = [
+  { img: "banners/random.jpg",   cat: 126, name: "Рандом" },
+  { img: "banners/boxing.jpg",   product: "323", name: "Куртка Ли Джинсона" },
+  { img: "banners/vvip.jpg",     cat: 121, name: "VVIP" },
+  { img: "banners/goodness.jpg", cat: 153, name: "Линия смерти" },
+  { img: "banners/busan.jpg",    cat: 119, name: "Splash in Busan" },
+  { img: "banners/summer.jpg",   cat: 111, name: "Летние стенды" },
+  { img: "banners/figures.jpg",  cat: 98,  name: "Фигурки" },
+  { img: "banners/magsafe.jpg",  cat: 112, name: "Чехлы и MagSafe" },
+  { img: "banners/gugon.jpg",    cat: 95,  name: "Гу × Гон" },
+  { img: "banners/jonggun.jpg",  cat: 90,  name: "Охота на Гона" },
+  { img: "banners/desk.jpg",     cat: 96,  name: "Всё для стола" },
+  { img: "banners/arcade.jpg",   cat: 120, name: "Фестиваль × Аркада" },
+  { img: "banners/fashion.jpg",  cat: 97,  name: "Одежда и аксессуары" },
+];
+let cats = {}, bn = null;   // bn — открытая подборка
+
 // ---------- Каталог ----------
 let items = [], updated = "";
 const today = new Date();
@@ -341,7 +376,7 @@ async function loadCatalog() {
     const r = await fetch("prices.json?h=" + Math.floor(Date.now() / 36e5), { signal: AbortSignal.timeout(15000) });
     if (!r.ok) throw new Error(r.status);
     const data = await r.json();
-    updated = data.updated;
+    updated = data.updated; cats = data.cats || {};
     items = Object.entries(data.products || {}).filter(([, p]) => !HIDDEN.test(p.t)).map(([id, p]) => ({
       id, t: p.t, ru: toRu(p.t), p: p.p, f: p.f || 0, img: p.th ? p.th + "?v=" + (p.tv || 1) : p.i, img2: p.th ? p.i : "", u: p.u,
       sold: !!p.s, d: p.d || "", rd: p.rd || "", dt: !!p.dt, o: p.o || [], x: p.x || [], n: p.n || "", ...catOf(p.t),
@@ -350,7 +385,7 @@ async function loadCatalog() {
     items.forEach(p => { p.key = (p.t + " " + p.ru + " " + p.heroes.join(" ") + " " + (SUBNAME[p.sub] || "") + " " + p.o.join(" ") + " " + p.o.map(optRu).join(" ") + " " + p.id).toLowerCase(); });
     const ago = Math.round((Date.now() - new Date(updated)) / 6e4);
     $("sub").textContent = `${items.length} товаров · цены ${ago < 60 ? `${Math.max(ago, 1)} мин` : `${Math.round(ago / 60)} ч`} назад`;
-    renderCats(); render(true); renderCartUI();
+    renderCats(); render(true); renderCartUI(); renderBanners();
     const deep = new URLSearchParams(location.search).get("p") || (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param || "").replace(/^p/, "");
     if (deep && items.some(p => p.id === deep)) openProduct(deep);
   } catch {
@@ -373,7 +408,7 @@ function renderCats() {
   if (!secs.some(c => c[0] === sec)) sec = "all";
   $("cats").innerHTML = secs.map(([id, name, n]) => chip(id, name, n, id === sec)).join("");
   $("cats").querySelectorAll(".cat").forEach(b => b.onclick = () => {
-    sec = b.dataset.id; sub = "all"; store.set("shop-sec", sec); renderCats(); render(true); haptic(); window.scrollTo({ top: 0 });
+    bn = null; sec = b.dataset.id; sub = "all"; store.set("shop-sec", sec); renderCats(); render(true); syncBanners(); haptic(); window.scrollTo({ top: 0 });
     b.scrollIntoView({ inline: "center", block: "nearest" });
   });
   // подразделы — только у крупных разделов, где их больше одного
@@ -386,6 +421,11 @@ function renderCats() {
 function filtered() {
   const q = $("q").value.trim().toLowerCase();
   const words = q ? q.split(/\s+/) : [];
+  if (bn) {   // подборка с баннера: товары раздела в порядке сайта
+    const order = new Map((cats[bn.cat] || []).map((id, i) => [String(id), i]));
+    return items.filter(p => order.has(p.id) && (!$("inStock").checked || !p.sold) && words.every(w => p.key.includes(w)))
+      .sort((a, b) => (a.sold - b.sold) || order.get(a.id) - order.get(b.id));
+  }
   let list = items.filter(p =>
     (sec === "all" || (sec === "new" ? isNew(p) : p.sec === sec)) &&
     (sub === "all" || p.sub === sub) &&
@@ -429,6 +469,44 @@ function render(reset) {
   });
 }
 $("more").onclick = () => { page++; render(); };
+
+// ---------- Лента баннеров ----------
+let bnTimer = 0, bnIdx = 0;
+function renderBanners() {
+  const list = BANNERS.filter(b => b.product ? items.some(p => p.id === b.product) : (cats[b.cat] || []).length);
+  if (!list.length) return;
+  $("bnStrip").innerHTML = list.map((b, i) => `<button class="bn" data-i="${i}" aria-label="${esc(b.name)}"><img src="${esc(b.img)}" alt="${esc(b.name)}" ${i ? 'loading="lazy"' : ""} decoding="async"></button>`).join("");
+  const strip = $("bnStrip");
+  const dots = () => {
+    const shown = [...strip.children];
+    $("bnDots").innerHTML = shown.map((_, i) => `<i${i === bnIdx ? ' class="on"' : ""}></i>`).join("");
+    $("banners").hidden = !shown.length || !!bn || !!$("q").value.trim() || sec !== "all";
+  };
+  strip.querySelectorAll(".bn").forEach(el => {
+    const b = list[+el.dataset.i];
+    el.querySelector("img").onerror = () => { el.remove(); dots(); };   // картинки ещё нет — баннер прячем
+    el.onclick = () => { haptic(); if (b.product) openProduct(b.product); else openBanner(b); };
+  });
+  strip.onscroll = () => {
+    const i = Math.round(strip.scrollLeft / (strip.clientWidth - 14));
+    if (i !== bnIdx) { bnIdx = i; $("bnDots").querySelectorAll("i").forEach((d, k) => d.classList.toggle("on", k === i)); }
+  };
+  const next = () => {
+    const n = strip.children.length; if (n < 2 || $("banners").hidden || document.hidden) return;
+    const i = (bnIdx + 1) % n; strip.scrollTo({ left: strip.children[i].offsetLeft - 12, behavior: "smooth" });
+  };
+  clearInterval(bnTimer); bnTimer = setInterval(next, 5000);
+  strip.addEventListener("touchstart", () => { clearInterval(bnTimer); bnTimer = setInterval(next, 8000); }, { passive: true });   // листают сами — не мешаем
+  dots();
+  window.bnDots = dots;
+}
+function syncBanners() { if (window.bnDots) window.bnDots(); }
+function openBanner(b) {
+  bn = b; sec = "all"; sub = "all"; $("q").value = ""; $("qClear").hidden = true;
+  renderCats(); render(true); syncBanners();
+  document.querySelector(".tools").scrollIntoView({ behavior: "smooth" });
+}
+function closeBanner() { bn = null; renderCats(); render(true); syncBanners(); haptic(); window.scrollTo({ top: 0, behavior: "smooth" }); }
 // фото проявляются, когда загрузятся (уже виденные — сразу, без мигания)
 const seenImg = new Set();
 function fadeIn(img) {
@@ -438,8 +516,8 @@ function fadeIn(img) {
 }
 document.addEventListener("touchstart", () => {}, { passive: true });   // включает эффект нажатия на iPhone
 let qT = 0;
-$("q").addEventListener("input", () => { $("qClear").hidden = !$("q").value; clearTimeout(qT); qT = setTimeout(() => render(true), 150); });
-$("qClear").onclick = () => { $("q").value = ""; $("qClear").hidden = true; render(true); $("q").focus(); };
+$("q").addEventListener("input", () => { $("qClear").hidden = !$("q").value; clearTimeout(qT); qT = setTimeout(() => { render(true); syncBanners(); }, 150); });
+$("qClear").onclick = () => { $("q").value = ""; $("qClear").hidden = true; render(true); syncBanners(); $("q").focus(); };
 $("sort").onchange = () => render(true);
 $("inStock").onchange = () => { store.set("shop-instock", $("inStock").checked); render(true); };
 $("inStock").checked = !!store.get("shop-instock");
@@ -633,12 +711,13 @@ function bigPhotos(p, det) {
 }
 
 // ---------- Фильтры: чей мерч, цена, размер ----------
-const activeFilters = () => [hero && ["hero", hero], band && ["band", BANDS.find(b => b[0] === band)[1]], size && ["size", "Размер " + size]].filter(Boolean);
+const activeFilters = () => [bn && ["bn", bn.name], hero && ["hero", hero], band && ["band", BANDS.find(b => b[0] === band)[1]], size && ["size", "Размер " + size]].filter(Boolean);
 function renderFilterTags() {
   const act = activeFilters();
   $("filtBtn").innerHTML = "Фильтры" + (act.length ? ` <b>${act.length}</b>` : "");
-  $("filtTags").innerHTML = act.map(([k, v]) => `<button data-k="${k}" aria-label="Убрать фильтр ${esc(v)}">${esc(v)} ×</button>`).join("");
+  $("filtTags").innerHTML = act.map(([k, v]) => `<button data-k="${k}"${k === "bn" ? ' class="bn-tag"' : ""} aria-label="Убрать фильтр ${esc(v)}">${esc(v)} ×</button>`).join("");
   $("filtTags").querySelectorAll("button").forEach(b => b.onclick = () => {
+    if (b.dataset.k === "bn") { closeBanner(); return; }
     if (b.dataset.k === "hero") hero = ""; else if (b.dataset.k === "band") band = ""; else size = "";
     renderFilterTags(); render(true); haptic();
   });
