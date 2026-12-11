@@ -20,8 +20,10 @@ except ImportError:
 BASE = os.getenv("SHOP_BASE", "https://archivep.kr").rstrip("/")
 OUT = os.getenv("PRICES_FILE", "prices.json")
 IMG_DIR = os.getenv("IMG_DIR", "img")  # маленькие копии фото товаров, лежат рядом с приложением
-DELAY = float(os.getenv("CRAWL_DELAY", "0.4"))  # пауза между запросами в каждом потоке, чтобы не нагружать магазин
-THREADS = int(os.getenv("CRAWL_THREADS", "5"))
+DELAY = float(os.getenv("CRAWL_DELAY", "0.6"))  # пауза между запросами в каждом потоке, чтобы не нагружать магазин
+THREADS = int(os.getenv("CRAWL_THREADS", "3"))
+DEBUG_IDS = {"1627", "1633", "1635"}  # для этих товаров сохраняем фрагменты страницы, чтобы проверить признак «распродано»
+DEBUG = {}
 MAX_ID = int(os.getenv("SCAN_MAX_ID", "2000"))   # до какого номера искать товары при первом полном обходе
 AHEAD = 120                                      # насколько дальше последнего известного номера искать новинки
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -121,8 +123,7 @@ def parse(page: str, url: str):
     if image.startswith("//"):
         image = "https:" + image
     avail = (meta(page, "product:availability") or "").lower()
-    sold = "out of stock" in avail or "oos" == avail or "품절 상품입니다" in page or bool(
-        re.search(r'class="[^"]*\bbtnSoldout\b(?![^"]*\bdisplaynone\b)[^"]*"', page))
+    sold = "out of stock" in avail or "oos" == avail or is_sold_out(page)
     item = {"t": title, "p": price, "i": image, "u": url}
     if full > price:
         item["f"] = full
@@ -138,6 +139,28 @@ def parse(page: str, url: str):
     if sold_opts:
         item["x"] = sold_opts
     return item
+
+
+def is_sold_out(page: str) -> bool:
+    """Распродан ли товар: ищем видимую кнопку/значок «SOLD OUT» (у скрытых в class есть displaynone)."""
+    for cls in re.findall(r'class\s*=\s*"([^"]*)"', page):
+        c = cls.lower()
+        if ("soldout" in c or "sold_out" in c or "sold-out" in c) and "displaynone" not in c and "icon" not in c:
+            return True
+    for tag in re.findall(r"<img\b[^>]*>", page, re.I):   # значок «품절» в списке значков товара
+        if re.search(r'alt\s*=\s*"품절"', tag) and "displaynone" not in tag:
+            return True
+    return False
+
+
+def debug_snippets(page: str) -> list:
+    out = []
+    for m in re.finditer(r"품절|soldout|sold_out|SOLD OUT|btnBuy|구매하기", page, re.I):
+        s = page[max(0, m.start() - 90): m.end() + 60]
+        out.append(re.sub(r"\s+", " ", s))
+        if len(out) >= 25:
+            break
+    return out
 
 
 def options(page: str):
@@ -163,11 +186,22 @@ def detail_url(pid: str) -> str:
 
 
 def fetch_item(pid: str, url: str):
-    try:
-        item = parse(get(url), url)
-    except Exception as e:  # noqa: BLE001
-        msg = str(e)
-        item = None if ("404" in msg or "410" in msg) else ("error", msg)
+    """Страница товара с повторными попытками: магазин иногда отвечает ошибкой, если запросов много."""
+    item = None
+    for attempt in range(4):
+        try:
+            page = get(url)
+            item = parse(page, url)
+            if pid in DEBUG_IDS:
+                DEBUG[pid] = {"found": bool(item), "sold": bool(item and item.get("s")), "snippets": debug_snippets(page)}
+            break
+        except Exception as e:  # noqa: BLE001
+            msg = str(e)
+            if "404" in msg or "410" in msg:
+                item = None
+                break
+            item = ("error", msg[:60])
+            time.sleep(3 * (attempt + 1))   # 3, 6, 9 секунд и снова пробуем
     time.sleep(DELAY)
     return pid, item
 
@@ -195,12 +229,14 @@ def main() -> int:
     print(f"{'ПОЛНЫЙ обход' if full else 'Обычный обход'}: проверяю номеров {len(links)} (перебор {start}–{top})")
 
     # 2) обходим в несколько потоков
-    products, errors = {}, 0
+    products, errors, error_kinds = {}, 0, {}
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     with ThreadPoolExecutor(THREADS) as pool:
         for done, (pid, item) in enumerate(pool.map(lambda kv: fetch_item(*kv), links.items()), 1):
-            if isinstance(item, tuple):      # страница не открылась — оставляем прошлую цену
+            if isinstance(item, tuple):      # страница не открылась даже после повторов — оставляем прошлую цену
                 errors += 1
+                kind = re.sub(r"\d{4,}", "", item[1])[:40]
+                error_kinds[kind] = error_kinds.get(kind, 0) + 1
                 if pid in old:
                     products[pid] = old[pid]
                 continue
@@ -225,6 +261,9 @@ def main() -> int:
         return 1
     data = {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "full": 1 if (full or prev_data.get("full")) else 0, "count": len(products),
+            "stats": {"checked": len(links), "errors": errors, "error_kinds": error_kinds,
+                      "sold": sum(1 for x in products.values() if x.get("s"))},
+            "debug": DEBUG,
             "products": dict(sorted(products.items(), key=lambda kv: int(kv[0])))}
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
