@@ -23,11 +23,14 @@ jobs:
         run: python3 update_prices.py
       - name: Русские названия
         run: if [ -f ru.js ]; then node ru.js prices.json; else echo "ru.js нет — пропускаю"; fi
+      - name: Русские описания
+        run: if [ -f translate.js ]; then node translate.js prices.json || echo "перевод не удался — останутся корейские описания"; else echo "translate.js нет — пропускаю"; fi
       - name: Сохранить prices.json
         run: |
           git config user.name "prices-bot"
           git config user.email "prices-bot@users.noreply.github.com"
           git add prices.json
           if [ -d img ]; then git add img; fi
-          if [ -d details ]; then git add details; fi
+          if [ -d details ]; then git add -A details; fi
+          if [ -f tr_cache.json ]; then git add tr_cache.json; fi
           if git diff --cached --quiet; then echo "Цены не изменились"; else git commit -m "Обновление цен ARCHIVE.P" && git push; fi
