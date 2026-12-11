@@ -98,7 +98,7 @@ def shop_button(shop_url):
 def describe(pid, p, rate):
     if not p:
         return f"товар № {pid}"
-    name = html.escape(p.get("t", f"№ {pid}"))
+    name = html.escape(p.get("r") or p.get("t") or f"№ {pid}")   # r — русское название от ru.js
     url = html.escape(p.get("u", ""), quote=True)
     return f'<a href="{url}">{name}</a> — {money(p["p"], rate)}' + (" (распродано)" if p.get("s") else "")
 

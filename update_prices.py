@@ -20,6 +20,7 @@ except ImportError:
 BASE = os.getenv("SHOP_BASE", "https://archivep.kr").rstrip("/")
 OUT = os.getenv("PRICES_FILE", "prices.json")
 IMG_DIR = os.getenv("IMG_DIR", "img")  # маленькие копии фото товаров, лежат рядом с приложением
+DET_DIR = os.getenv("DET_DIR", "details")  # подробности товара (характеристики, описание, фото) — по файлу на товар
 DELAY = float(os.getenv("CRAWL_DELAY", "0.6"))  # пауза между запросами в каждом потоке, чтобы не нагружать магазин
 THREADS = int(os.getenv("CRAWL_THREADS", "3"))
 DEBUG_IDS = {"1627", "1633", "1635"}  # для этих товаров сохраняем фрагменты страницы, чтобы проверить признак «распродано»
@@ -138,7 +139,66 @@ def parse(page: str, url: str):
         item["o"] = opts
     if sold_opts:
         item["x"] = sold_opts
+    item["_det"] = details(page)   # уйдёт в отдельный файл details/<номер>.json
     return item
+
+
+# ---------- Подробности товара: характеристики, описание, фото из блока «상세정보» ----------
+def clean(s: str) -> str:
+    s = re.sub(r"<(script|style)\b.*?</\1>", " ", s, flags=re.S | re.I)
+    s = re.sub(r"<br\s*/?>|</p>|</div>|</li>", "\n", s, flags=re.I)
+    s = html.unescape(re.sub(r"<[^>]+>", " ", s))
+    s = re.sub(r"[ \t\u00a0]+", " ", s)
+    return re.sub(r"\s*\n\s*", "\n", s).strip()
+
+
+# строки, которые относятся к покупке, а не к самому товару
+SKIP_LABEL = re.compile(r"상품명|판매가|소비자가|할인|적립|구매방법|배송주기|수량|총 상품|옵션|결제|쿠폰|최소주문|최대주문|공급가|정기배송|^배송$|^사이즈$|^배송비$")
+SHIP_LABEL = re.compile(r"^배송 ?(방법|지역|비용|기간|안내)$")
+
+
+def details(page: str) -> dict:
+    spec, seen = [], set()
+    pairs = [(m.group(1), m.group(2)) for m in re.finditer(r"<th\b[^>]*>(.*?)</th>\s*<td\b[^>]*>(.*?)</td>", page, re.S | re.I)]
+    pairs += [(m.group(1), m.group(2)) for m in re.finditer(r"<dt\b[^>]*>(.*?)</dt>\s*<dd\b[^>]*>(.*?)</dd>", page, re.S | re.I)]
+    for k, v in pairs:
+        k, v = clean(k).replace("\n", " "), clean(v)
+        if not k or not v or len(k) > 24 or len(v) > 400 or "필수" in v or "선택해" in v or "{" in v:
+            continue
+        if SHIP_LABEL.search(k):
+            continue   # доставка не нужна
+        if not SKIP_LABEL.search(k) and k not in seen:
+            seen.add(k)
+            spec.append([k, v[:300]])
+    det = {}
+    if spec:
+        det["spec"] = spec[:15]
+    # блок подробного описания
+    m = re.search(r'id\s*=\s*"prdDetail"|class\s*=\s*"[^"]*\b(prdDetail|detailArea|detail_cont|xans-product-additional)\b', page)
+    if m:
+        start = page.rfind("<", 0, m.start())
+        tag_end = page.find(">", m.start())
+        end_m = re.search(r'id\s*=\s*"(prdReview|prdQnA|prdInfo|prdRelated)"|xans-product-review|xans-board-listpackage', page[tag_end:])
+        end = page.rfind("<", 0, tag_end + end_m.start()) if end_m else start + 150000
+        region = page[tag_end + 1: end]
+        imgs_region = page[start: end]
+        imgs = []
+        for tag in re.findall(r"<img\b[^>]*>", imgs_region, re.I):
+            src = (re.search(r'ec-data-src\s*=\s*"([^"]+)"', tag) or re.search(r'\bsrc\s*=\s*"([^"]+)"', tag) or [None, None])[1]
+            if not src or re.search(r"\.(svg|gif)(\?|$)|morenvyimg|/icon|btn_|blank\.|spacer|loading", src, re.I):
+                continue
+            src = html.unescape(src)
+            src = "https:" + src if src.startswith("//") else (BASE + src if src.startswith("/") else src)
+            if src not in imgs:
+                imgs.append(src)
+        if imgs:
+            det["img"] = imgs[:30]
+        text = clean(region)
+        lines = [l for l in text.split("\n") if len(l) > 1 and not re.fullmatch(r"(상세정보|상품상세정보|구매안내|상품후기|상품문의|Q&A|DETAIL|INFO|REVIEW|\d+)", l, re.I)]
+        text = "\n".join(lines).strip()
+        if len(text) >= 15:
+            det["text"] = text[:2500]
+    return det
 
 
 def is_sold_out(page: str) -> bool:
@@ -157,6 +217,16 @@ def is_sold_out(page: str) -> bool:
         if re.search(r'alt\s*=\s*"품절"', tag) and "displaynone" not in tag:
             return True
     return False
+
+
+def detail_excerpt(page: str) -> list:
+    """Куски исходной страницы вокруг описания и таблиц — чтобы проверить разбор подробностей."""
+    out = []
+    for pat in (r'prdDetail', r'detailArea', r'상세정보', r'xans-product-detaildesign', r'xans-product-additional', r'ec-data-src'):
+        m = re.search(pat, page)
+        if m:
+            out.append(pat + ": " + re.sub(r"\s+", " ", page[max(0, m.start() - 200): m.start() + 1800]))
+    return out
 
 
 def debug_snippets(page: str) -> list:
@@ -184,7 +254,7 @@ def options(page: str):
                 opts.append(text)
                 if is_sold:
                     sold.append(text)
-    return opts[:20], sold
+    return opts[:60], sold
 
 
 def detail_url(pid: str) -> str:
@@ -199,7 +269,8 @@ def fetch_item(pid: str, url: str):
             page = get(url)
             item = parse(page, url)
             if pid in DEBUG_IDS:
-                DEBUG[pid] = {"found": bool(item), "sold": bool(item and item.get("s")), "snippets": debug_snippets(page)}
+                DEBUG[pid] = {"found": bool(item), "sold": bool(item and item.get("s")), "detail": detail_excerpt(page),
+                              "parsed": (item or {}).get("_det", {}) if isinstance(item, dict) else {}}
             break
         except Exception as e:  # noqa: BLE001
             msg = str(e)
@@ -265,6 +336,26 @@ def main() -> int:
     if not products or len(products) < len(old) // 2:
         print("слишком мало товаров по сравнению с прошлым разом — не перезаписываю prices.json")
         return 1
+    # подробности каждого товара — в details/<номер>.json (перезаписываем, только если изменились)
+    os.makedirs(DET_DIR, exist_ok=True)
+    wrote = 0
+    for pid, item in products.items():
+        det = item.pop("_det", None)
+        if det is None:
+            continue
+        path = f"{DET_DIR}/{pid}.json"
+        new = json.dumps(det, ensure_ascii=False, separators=(",", ":"))
+        try:
+            old_text = open(path, encoding="utf-8").read()
+        except FileNotFoundError:
+            old_text = ""
+        if det and new != old_text:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(new)
+            wrote += 1
+        if det:
+            item["dt"] = 1   # у товара есть файл с подробностями
+    print(f"подробности обновлены у {wrote} товаров")
     data = {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "full": 1 if (full or prev_data.get("full")) else 0, "count": len(products),
             "stats": {"checked": len(links), "errors": errors, "error_kinds": error_kinds,

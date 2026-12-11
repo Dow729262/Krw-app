@@ -31,6 +31,7 @@
   html, body { margin: 0; background: var(--page); color: var(--text);
     font: 15px/1.45 "Onest", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+  body { overflow-x: clip; }   /* ничто не должно раздвигать страницу шире экрана */
   body.locked { overflow: hidden; }
   button, select, input { font: inherit; color: inherit; }
   button { border: 0; background: none; cursor: pointer; touch-action: manipulation; }
@@ -59,9 +60,22 @@
   .cat span { color: var(--hint); font-weight: 400; margin-left: 3px; }
   .cat[aria-pressed="true"] span { color: inherit; opacity: .6; }
   .row2 { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; }
-  .row2 select { border: 0; background: none; color: var(--accent); font-weight: 600; font-size: 14px; padding: 4px 0; max-width: 42%; text-overflow: ellipsis; }
-  .row2 select:first-child { margin-right: auto; }
-  .row2 { justify-content: flex-start; gap: 14px; }
+  .row2 select { border: 0; background: none; color: var(--accent); font-weight: 600; font-size: 14px; padding: 4px 0; min-width: 0; width: auto; max-width: 36vw; text-overflow: ellipsis; }
+  .row2 { justify-content: flex-start; gap: 6px 14px; flex-wrap: wrap; }
+  .row2 .toggle { margin-left: auto; flex: none; }
+  .filt { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: var(--surface); font-weight: 600; font-size: 14px; }
+  .filt b { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--btn); color: var(--btn-text); font-size: 12px; display: grid; place-items: center; }
+  .filt-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 4px 10px; }
+  .filt-tags button { padding: 5px 10px; border-radius: 999px; background: var(--soft); font-size: 13px; font-weight: 500; }
+  .fgroup { margin-top: 16px; }
+  .fgroup h3 { font-size: 15px; margin: 0 0 8px; }
+  .fgroup .sub-h { color: var(--hint); font-size: 12px; margin: 10px 0 6px; }
+  .fchips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .fchip { padding: 7px 12px; border-radius: 10px; background: var(--soft); font-size: 14px; font-weight: 500; }
+  .fchip[aria-pressed="true"] { background: var(--btn); color: var(--btn-text); }
+  .fchip span { opacity: .6; margin-left: 4px; font-weight: 400; }
+  .sheet-actions { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: auto 1fr; gap: 8px;
+    margin: 20px -16px 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--line); }
   .subs { margin-top: 8px; }
   .subs .cat { background: transparent; box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; padding: 6px 11px; }
   .subs .cat[aria-pressed="true"] { background: var(--soft); color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
@@ -105,7 +119,7 @@
   .sheet.open { transform: none; }
   @media (prefers-reduced-motion: reduce) { .sheet, .scrim { transition: none; } }
   .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 10px; }
-  .x { position: absolute; right: 12px; top: 10px; width: 34px; height: 34px; border-radius: 50%; background: var(--soft); font-size: 18px; color: var(--hint); }
+  .x { position: absolute; z-index: 3; right: 12px; top: 10px; width: 34px; height: 34px; border-radius: 50%; background: var(--soft); font-size: 18px; color: var(--hint); }
   .big-ph { aspect-ratio: 1; max-height: 46vh; width: 100%; border-radius: 16px; overflow: hidden; background: var(--soft); margin-top: 6px; }
   .big-ph img { width: 100%; height: 100%; object-fit: contain; display: block; }
   .p-ru { font-size: 19px; font-weight: 700; line-height: 1.25; margin: 14px 0 2px; }
@@ -126,7 +140,14 @@
   .primary:disabled { opacity: .45; cursor: default; }
   .secondary { padding: 13px; border-radius: 14px; background: var(--soft); font-weight: 600; }
   .linkish { color: var(--accent); font-weight: 600; text-decoration: none; }
-  .desc { font-size: 14px; line-height: 1.5; margin: 0; }
+  .desc { font-size: 14px; line-height: 1.5; margin: 0; white-space: pre-line; }
+  .spec { display: grid; grid-template-columns: minmax(96px, 38%) 1fr; gap: 0; margin: 0; border-radius: 12px; overflow: hidden; background: var(--soft); }
+  .spec dt, .spec dd { margin: 0; padding: 9px 12px; font-size: 14px; border-top: 1px solid var(--line); }
+  .spec dt { color: var(--hint); }
+  .spec dt:first-of-type, .spec dt:first-of-type + dd { border-top: 0; }
+  .gallery { display: grid; gap: 6px; margin-top: 8px; }
+  .gallery img { width: 100%; height: auto; display: block; border-radius: 10px; background: var(--soft); min-height: 120px; }
+  .loading-line { color: var(--hint); font-size: 13px; margin-top: 14px; }
   .meta-line { font-size: 13px; color: var(--hint); margin-top: 14px; }
 
   .cart-row { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
@@ -166,7 +187,7 @@
     <div class="cats" id="cats" role="group" aria-label="Разделы"></div>
     <div class="cats subs" id="subs" role="group" aria-label="Подразделы" hidden></div>
     <div class="row2">
-      <select id="hero" aria-label="Чей мерч"><option value="">Все герои</option></select>
+      <button type="button" class="filt" id="filtBtn" aria-haspopup="dialog">Фильтры</button>
       <select id="sort" aria-label="Сортировка">
         <option value="new">Сначала новые</option>
         <option value="cheap">Сначала дешёвые</option>
@@ -177,6 +198,7 @@
     </div>
   </div>
 
+  <div class="filt-tags" id="filtTags"></div>
   <p class="found" id="found" aria-live="polite"></p>
   <div class="grid" id="grid"></div>
   <button class="more" id="more" hidden>Показать ещё</button>
@@ -187,6 +209,7 @@
 <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Товар"></section>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="ru.js"></script>
 <script>
 const tg = window.Telegram && window.Telegram.WebApp;
 const inTg = !!(tg && tg.initData);
@@ -216,148 +239,40 @@ async function getJSON(url) {
 const BOT = (new URLSearchParams(location.search).get("bot") || store.get("shop-bot") || "").replace(/^@/, "");
 if (BOT) store.set("shop-bot", BOT);
 
-// ---------- Русские названия: словарь персонажей, группировок и типов вещей ----------
-const RU = [
-  // персонажи
-  ["박형석", "Пак Хён Сок"], ["형석", "Хён Сок"], ["박종건", "Пак Чонгон"], ["종건", "Чонгон"],
-  ["김준구", "Ким Джунгу"], ["준구", "Джунгу"], ["이진성", "Ли Джинсон"], ["진성", "Джинсон"],
-  ["바스코", "Васко"], ["김기명", "Ким Ки Мён"], ["김기태", "Ким Ки Тхэ"], ["육성지", "Юк Сонджи"],
-  ["나재견", "На Джэгён"], ["서성은", "Со Сонын"], ["김갑룡", "Ким Габрён"], ["갑룡", "Габрён"],
-  ["오창수", "О Чхансу"], ["이지훈", "Ли Джи Хун"], ["유진", "Юджин"], ["홍재열", "Хон Джэёль"],
-  ["마태수", "Ма Тхэсу"], ["장현", "Чан Хён"], ["최보기", "Чхве Боги"], ["박덕화", "Пак Док Хва"],
-  ["시로오니", "Сироони"], ["백호", "Пэкхо"], ["류헤이", "Рюхэй"], ["성요한", "Сон Ёхан"], ["요한", "Ёхан"],
-  ["호스텔", "Хостел"], ["HOSTEL", "Хостел"], ["번너클", "Burn Knuckle"], ["야마자키", "Ямадзаки"], ["재원고", "школа Джэвон"],
-  // группировки и места
-  ["일해회", "«Работяги»"], ["一亥會", "«Работяги»"], ["천량산", "Чхонлянсан"], ["천량", "Чхонлян"],
-  ["빅딜", "«Большие шишки»"], ["Big Deal", "«Большие шишки»"], ["BIG DEAL", "«Большие шишки»"], ["Bigdeal", "«Большие шишки»"], ["갓독", "Goddog"], ["부산", "Пусан"], ["크루", "Crew"], ["얼라이드", "«Союзники»"], ["Allied", "«Союзники»"], ["ALLIED", "«Союзники»"],
-  ["워커스", "«Работяги»"], ["흑학회", "Хыгакхве"], ["인천", "Инчхон"], ["서울", "Сеул"], ["루키즘", "Лукизм"], ["외모지상주의", "Лукизм"],
-  // одежда
-  ["반팔 티셔츠", "футболка"], ["반팔티", "футболка"], ["티셔츠", "футболка"], ["슬리브리스", "майка"], ["나시", "майка"],
-  ["후드 집업", "зип-худи"], ["후드집업", "зип-худи"], ["집업", "зип-худи"], ["후드티", "худи"], ["후드", "худи"], ["후디", "худи"],
-  ["맨투맨", "свитшот"], ["셋업", "сет"], ["트레이닝", "тренировочный"], ["바람막이", "ветровка"], ["워크 자켓", "рабочая куртка"],
-  ["자켓", "куртка"], ["재킷", "куртка"], ["점퍼", "куртка"], ["와이드 팬츠", "широкие брюки"], ["팬츠", "брюки"], ["바지", "брюки"],
-  ["반바지", "шорты"], ["버뮤다", "бермуды"], ["숏츠", "шорты"], ["볼캡", "бейсболка"], ["캡", "кепка"], ["모자", "шапка"],
-  ["숏비니", "короткая бини"], ["비니", "бини"], ["양말", "носки"], ["헤어밴드", "повязка на голову"], ["가방", "сумка"],
-  // аксессуары и коллекционное
-  ["피규어", "фигурка"], ["말랑", "мягкий"], ["미니", "мини"], ["디오라마", "диорама"], ["아크릴 스탠드", "акриловый стенд"],
-  ["아크릴", "акриловый"], ["스탠드", "стенд"], ["키링", "брелок"], ["띠부씰", "наклейки-сюрпризы"], ["스티커", "наклейки"],
-  ["포토카드", "фотокарточка"], ["포스터", "постер"], ["족자", "настенный свиток"], ["스케치", "скетч"], ["목걸이", "ожерелье"],
-  ["반지", "кольцо"], ["지포", "зажигалка Zippo"], ["라이터", "зажигалка"], ["향수", "парфюм"], ["쿠션", "подушка"], ["바디필로우", "подушка-обнимашка"],
-  ["러그", "коврик"], ["테이블", "столик"], ["무드등", "ночник"], ["파우치", "косметичка"], ["북엔드", "подставка для книг"],
-  ["액자", "рамка"], ["머그", "кружка"], ["랜덤", "случайный"], ["개입", "шт."],
-  // цвета и слова
-  ["아이즈", "Eyes"], ["플레임", "Flame"], ["썸머", "Summer"], ["프레임", "Frame"], ["페이즐리", "пейсли"], ["스택", "Stack"],
-  ["그래픽", "с принтом"], ["체인", "с цепью"], ["레터링", "Lettering"], ["스모키", "Smoky"], ["스탠다드", "Standard"], ["나일론", "нейлоновый"],
-  ["폰케이스", "чехол для телефона"], ["스마트톡", "попсокет"], ["맥세이프 카드지갑", "кардхолдер MagSafe"], ["카드지갑", "кардхолдер"],
-  ["엽서북", "книжка открыток"], ["엽서", "открытка"], ["노트북 파우치", "чехол для ноутбука"], ["노트", "блокнот"], ["미니수첩", "мини-блокнот"],
-  ["수첩", "блокнот"], ["볼펜", "ручка"], ["클립펜", "ручки с клипом"], ["우산", "зонт"], ["손거울", "зеркальце"], ["담요", "плед"],
-  ["텀블러", "термокружка"], ["머그컵", "кружка"], ["마우스패드", "коврик для мыши"], ["마우스 패드", "коврик для мыши"], ["장패드", "большой коврик для мыши"],
-  ["키캡", "кейкапы"], ["명찰", "бейдж"], ["사원증", "пропуск"], ["학생증", "студенческий"], ["뱃지", "значок"], ["접착 메모지", "стикеры для заметок"],
-  ["떡메모지", "блок для заметок"], ["메모패드", "блок для заметок"], ["포스트잇", "стикеры для заметок"], ["마스킹 테이프", "малярный скотч"],
-  ["폴라로이드", "полароид"], ["반다나", "бандана"], ["조거", "джоггеры"], ["하프팬츠", "шорты"], ["롱슬리브", "лонгслив"], ["기모", "утеплённый"],
-  ["파우치", "чехол"], ["짐색", "рюкзак-мешок"], ["인형키링", "брелок-игрушка"], ["인형", "игрушка"], ["스퀴시", "сквиш"], ["군번줄", "жетон"],
-  ["목베개", "подушка для шеи"], ["수면안대", "маска для сна"], ["타올", "полотенце"], ["슬리퍼", "тапочки"], ["집게", "зажим"],
-  ["연필꽂이", "подставка для карандашей"], ["시계", "часы"], ["스탬프", "штамп"], ["책갈피", "закладка"], ["탁상캘린더", "настольный календарь"],
-  ["캘린더", "календарь"], ["증명사진", "фото на документы"], ["장갑", "перчатки"], ["티코스터", "подставка под кружку"], ["코롯토", "коротто"],
-  ["체육복", "спортивная форма"], ["포토카드 케이스", "чехол для фотокарточки"], ["신분증 커버", "обложка для удостоверения"], ["스티커팩", "набор наклеек"],
-  ["키캡 세트", "набор кейкапов"], ["양말 세트", "набор носков"], ["클립펜 세트", "набор ручек с клипом"],
-  ["볼펜 틴케이스 세트", "набор ручек в жестяной коробке"], ["캐릭터 스케치", "со скетчами персонажей"], ["캐릭터", "с персонажами"],
-  ["복싱", "боксёрский"], ["스플래시인 부산", "Splash in Busan"], ["스플래시인부산", "Splash in Busan"], ["명장면", "лучшие сцены"],
-  ["상반신", "по пояс"], ["단체", "групповой"], ["정장", "в костюмах"], ["에센셜", "Essential"], ["투명", "прозрачный"], ["홀로그램", "голографический"],
-  ["메탈", "металлический"], ["소프트", "мягкий"], ["더블", "двойной"], ["줄줄이", "цепочка"], ["리유저블", "многоразовый"], ["수배", "розыск"],
-  ["한정판", "лимитированный"], ["도미니크", "Доминик"], ["빅로고", "с большим логотипом"], ["스몰로고", "с маленьким логотипом"],
-  ["스퀘어", "Square"], ["네버바이트버디", "Never Bite Buddy"], ["4대크루", "4 Crew"], ["반구", "полусферический"], ["백호인력", "Пэкхо Инрёк"],
-  ["부적 카드", "карта-талисман"], ["부적", "талисман"], ["L홀더", "L-папка"], ["줄자", "рулетка"], ["양장 노트", "блокнот в твёрдой обложке"],
-  ["풀프레임", "Full Frame"], ["증사", "ID-фото"], ["자석", "магнитный"], ["랜티큘러", "лентикулярный"], ["렌티큘러", "лентикулярный"],
-  ["한신우", "Хан Шину"], ["말풍선", "в форме облачка"], ["액괴", "слайм"], ["진랑파", "Джинранпа"], ["금성탕지", "«Кымсон Тханджи»"],
-  ["오리지널", "оригинальный"], ["프린팅", "с принтом"], ["아플리케", "с аппликацией"], ["자수", "с вышивкой"], ["아치형", "с аркой"],
-  ["종건잡기", "«Поймать Чонгона»"], ["라이언", "Ryan"], ["수능", "к экзамену"], ["스포츠", "спортивный"], ["아크릴 자석 집게", "акриловый магнитный зажим"], ["아크릴 자", "акриловая линейка"],
-  ["1세대", "первого поколения"], ["알파벳", "с буквами"], ["판스티커", "лист наклеек"], ["다꾸", "для дневника"], ["패밀리", "Family"],
-  ["애니메이션", "по аниме"], ["슬라이드", "выдвижной"], ["젤리", "силиконовый"], ["타투 스티커", "переводные татуировки"], ["카드 커버", "для карты"],
-  ["리무버블", "съёмный"], ["하복", "летняя версия"], ["쉐이커", "шейкер"], ["참 키링", "брелок-подвеска"], ["진호빈", "Чин Хобин"],
-  ["액자 스탠드", "стенд-рамка"], ["킹 오브", "King of"], ["포인트", "Point"], ["복실이", "Поксили"], ["크리스마스", "рождественский"],
-  ["옷입히기", "с переодеванием"], ["싯팅인형", "сидячая игрушка"], ["여드름", "с прыщиком"],
-  ["블랙", "чёрный"], ["화이트", "белый"], ["네이비", "тёмно-синий"], ["버건디", "бордовый"], ["그레이", "серый"],
-  ["로고", "с логотипом"], ["레귤러", "обычного кроя"], ["오버핏", "оверсайз"], ["한정", "лимитированный"], ["신상", "новинка"],
-].sort((a, b) => b[0].length - a[0].length);
-// Род существительных (m, f, n, pl) — чтобы прилагательные стояли в правильной форме: «чёрная футболка», «чёрный сет»
-const NOUN = {
-  "футболка": "f", "майка": "f", "зип-худи": "n", "худи": "n", "свитшот": "m", "сет": "m", "ветровка": "f", "рабочая куртка": "f",
-  "куртка": "f", "широкие брюки": "pl", "брюки": "pl", "шорты": "pl", "бермуды": "pl", "бейсболка": "f", "кепка": "f", "шапка": "f",
-  "короткая бини": "f", "бини": "f", "носки": "pl", "повязка на голову": "f", "сумка": "f", "фигурка": "f", "диорама": "f",
-  "акриловый стенд": "m", "стенд": "m", "брелок": "m", "наклейки-сюрпризы": "pl", "наклейки": "pl", "фотокарточка": "f", "постер": "m",
-  "настенный свиток": "m", "ожерелье": "n", "кольцо": "n", "зажигалка": "f", "парфюм": "m", "подушка": "f", "подушка-обнимашка": "f",
-  "коврик": "m", "зажигалка Zippo": "f",
-  "чехол для телефона": "m", "попсокет": "m", "кардхолдер MagSafe": "m", "кардхолдер": "m", "книжка открыток": "f", "открытка": "f",
-  "чехол для ноутбука": "m", "блокнот": "m", "мини-блокнот": "m", "ручка": "f", "ручки с клипом": "pl", "зонт": "m", "зеркальце": "n", "плед": "m",
-  "термокружка": "f", "коврик для мыши": "m", "большой коврик для мыши": "m", "кейкапы": "pl", "бейдж": "m", "пропуск": "m", "студенческий": "m",
-  "значок": "m", "стикеры для заметок": "pl", "блок для заметок": "m", "малярный скотч": "m", "полароид": "m", "бандана": "f", "джоггеры": "pl",
-  "лонгслив": "m", "чехол": "m", "рюкзак-мешок": "m", "брелок-игрушка": "m", "игрушка": "f", "сквиш": "m", "жетон": "m", "подушка для шеи": "f",
-  "маска для сна": "f", "полотенце": "n", "тапочки": "pl", "зажим": "m", "подставка для карандашей": "f", "часы": "pl", "штамп": "m", "закладка": "f",
-  "настольный календарь": "m", "календарь": "m", "фото на документы": "n", "перчатки": "pl", "подставка под кружку": "f", "коротто": "n",
-  "спортивная форма": "f", "чехол для фотокарточки": "m", "обложка для удостоверения": "f", "набор наклеек": "m",
-  "набор кейкапов": "m", "акриловая линейка": "f", "акриловый магнитный зажим": "m", "лист наклеек": "m", "переводные татуировки": "pl", "шейкер": "m",
-  "брелок-подвеска": "m", "стенд-рамка": "m", "сидячая игрушка": "f", "L-папка": "f", "рулетка": "f", "блокнот в твёрдой обложке": "m", "карта-талисман": "f", "талисман": "m", "набор носков": "m", "набор ручек с клипом": "m", "набор ручек в жестяной коробке": "m", "столик": "m", "ночник": "m", "косметичка": "f", "подставка для книг": "f", "рамка": "f", "кружка": "f",
-};
-const ADJ = new Set(["чёрный", "белый", "тёмно-синий", "бордовый", "серый", "тренировочный", "лимитированный", "мягкий", "мини",
-  "случайный", "нейлоновый", "акриловый", "широкий", "утеплённый", "боксёрский", "групповой", "прозрачный", "голографический",
-  "металлический", "двойной", "многоразовый", "полусферический", "магнитный", "лентикулярный", "оригинальный", "спортивный",
-  "выдвижной", "силиконовый", "съёмный", "рождественский"]);
-function agree(adj, g) {
-  if (g === "m" || !/(ый|ий)$/.test(adj)) return adj;                       // «мини», «оверсайз» не меняются
-  const soft = /[^кгхжшщч]ний$/.test(adj);                                   // «синий» → «синяя», «синее», «синие»
-  const stem = adj.slice(0, -2), kgh = /[кгхжшщч]$/.test(stem);
-  if (g === "f") return stem + (soft ? "яя" : "ая");
-  if (g === "n") return stem + (soft ? "ее" : "ое");
-  return stem + (soft || kgh ? "ие" : "ые");
+// Переводы названий и вариантов — в общем файле ru.js (toRu, optRu, optExtra, OPT_WORDS).
+// Если он почему-то не загрузился, магазин работает с корейскими названиями.
+if (typeof toRu === "undefined") {
+  window.toRu = () => ""; window.optRu = o => String(o); window.OPT_WORDS = [];
+  window.optExtra = o => { const m = String(o).match(/\(\s*\+\s*([\d,]+)\s*원\s*\)/); return m ? +m[1].replace(/,/g, "") : 0; };
 }
-function toRu(title) {
-  const found = [];
-  const kinds = n => (n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14)) ? "вида" : "видов";
-  let s = String(title).replace(/(\d+)\s*종/g, (m, n) => ` (${n} ${kinds(+n)}) `);
-  for (const [k, v] of RU) s = s.split(k).join(`\u0001${found.push(v) - 1}\u0002`);
-  if (!found.length) return "";
-  const segs = s.split(/(\u0001\d+\u0002)/).filter(x => x.trim());
-  const val = seg => { const m = seg.match(/^\u0001(\d+)\u0002$/); return [m, m ? found[+m[1]] : seg.trim()]; };
-  const headIdx = segs.map(val).map(([m, v], i) => (m && NOUN[v] ? i : -1)).filter(i => i >= 0).pop();
-  let noun = headIdx === undefined ? "" : val(segs[headIdx])[1], adjs = [], rest = [];
-  for (const [i, seg] of segs.entries()) {
-    const [m, v] = val(seg);
-    if (i === headIdx) continue;
-    if (m && ADJ.has(v)) adjs.push(v);
-    else if (!(m && rest.length && rest[rest.length - 1] === v) && !(m && v === noun)) rest.push(v);   // без повторов
-  }
-  const words = [...adjs.map(a => agree(a, NOUN[noun] || "m")), noun, ...rest.filter(w => !/^(set|세트)$/i.test(w))].filter(Boolean);
-  const out = words.join(" ").replace(/(^|\s)(SET|set|Set|세트)(?=\s|$)/g, " ").replace(/\(\s*\(([^()]*)\)\s*\)/g, "($1)").replace(/\[\s*\]|\(\s*\)/g, "").replace(/\s+([,.)\]])/g, "$1").replace(/([(\[])\s+/g, "$1").replace(/\(\s*(\d+)\s+шт\.\s*\)/, "($1 шт.)").replace(/\s{2,}/g, " ").trim();
-  return out.charAt(0).toUpperCase() + out.slice(1);
-}
+const priceOf = (p, opt) => p.p + optExtra(opt || "");
 
 // ---------- Категории: разделы → подразделы. Правила проверяются по порядку, срабатывает первое ----------
 const SECTIONS = [["wear", "Одежда"], ["acc", "Аксессуары"], ["office", "Канцелярия"], ["collect", "Коллекционное"], ["home", "Для дома и стола"]];
 const RULES = [
   ["wear", "sets", "Сеты", /셋업|트레이닝 set/i],
   ["wear", "pants", "Брюки и шорты", /반바지|하프팬츠|팬츠|바지|조거|숏츠|버뮤다/],
-  ["wear", "jack", "Куртки", /자켓|재킷|바람막이|점퍼/],
+  ["wear", "jack", "Куртки", /자켓|재킷|바람막이|점퍼|윈드브레이커/],
   ["wear", "hood", "Худи и свитшоты", /후드|후디|집업|맨투맨/],
   ["wear", "tees", "Футболки и лонгсливы", /티셔츠|반팔|슬리브리스|롱슬리브|나시|\btee\b/i],
   ["wear", "caps", "Головные уборы", /볼캡|모자|비니|반다나|헤어밴드|(^|\s)캡/],
-  ["wear", "wmisc", "Носки и прочее", /양말|장갑|슬리퍼/],
+  ["wear", "wmisc", "Носки, пижамы и прочее", /양말|장갑|슬리퍼|파자마|아대/],
   ["acc", "phone", "Для телефона и карт", /폰케이스|스마트톡|맥세이프|카드지갑|신분증 커버/],
-  ["acc", "keyring", "Брелоки", /키링|키홀더/],
-  ["acc", "bags", "Сумки и чехлы", /짐색|가방|파우치|에코백/],
-  ["acc", "badges", "Значки, бейджи, пропуска", /뱃지|배지|명찰|사원증|학생증|군번줄/],
+  ["acc", "keyring", "Брелоки", /키링|키홀더|카라비너/],
+  ["acc", "bags", "Сумки и чехлы", /짐색|가방|파우치|에코백|그로서리 백|백팩|이어폰 케이스|여권케이스|러기지 태그/],
+  ["acc", "badges", "Значки, бейджи, нашивки", /뱃지|배지|명찰|사원증|학생증|군번줄|와펜/],
   ["acc", "jewel", "Украшения", /반지|목걸이|팔찌|귀걸이/],
   ["acc", "amisc", "Зонты, зеркала, парфюм", /우산|손거울|거울|향수|scent|지포|라이터/i],
-  ["office", "notes", "Блокноты", /노트|수첩|엽서북/],
+  ["office", "notes", "Блокноты и планеры", /노트|수첩|엽서북|골트래커/],
   ["office", "memo", "Стикеры для заметок и скотч", /메모|포스트잇|떡메|마스킹|테이프/],
   ["office", "pens", "Ручки и мелочи", /볼펜|클립펜|연필꽂이|자 15|줄자|L홀더|스탬프|집게/],
-  ["office", "post", "Открытки и календари", /엽서|책갈피|캘린더|달력/],
+  ["office", "post", "Открытки, закладки, календари", /엽서|책갈피|북마크|캘린더|달력/],
   ["collect", "keycaps", "Кейкапы", /키캡/],
-  ["collect", "acryl", "Акриловые стенды", /스탠드|코롯토/],
-  ["collect", "figs", "Фигурки и игрушки", /피규어|인형|스퀴시|말랑/],
+  ["collect", "acryl", "Акриловые стенды и блоки", /스탠드|코롯토|등신대|아크릴 블록|액자 보드/],
+  ["collect", "figs", "Фигурки, диорамы, игрушки", /피규어|인형|스퀴시|말랑|디오라마/],
   ["collect", "stickers", "Наклейки", /스티커|씰|띠부/],
-  ["collect", "cards", "Карточки и постеры", /포토카드|폴라로이드|증명사진|보상카드|부적 카드|포스터|족자/],
-  ["home", "hhome", "Для дома и стола", /쿠션|담요|머그|컵|텀블러|코스터|패드|무드등|시계|목베개|수면안대|타올/],
+  ["collect", "cards", "Карточки, постеры, альбомы", /포토카드|폴라로이드|증명사진|보상카드|부적 카드|포스터|족자|앨범/],
+  ["home", "hhome", "Для дома и стола", /쿠션|담요|머그|컵|텀블러|코스터|패드|무드등|시계|목베개|수면안대|타올|러그|필로우|테이블|팜레스트|옷걸이|스토퍼/],
 ];
 const HIDDEN = /개인결제|결제창/;   // служебные «страницы личной оплаты» — не товары
 function catOf(t) {
@@ -392,10 +307,10 @@ async function loadCatalog() {
     updated = data.updated;
     items = Object.entries(data.products || {}).filter(([, p]) => !HIDDEN.test(p.t)).map(([id, p]) => ({
       id, t: p.t, ru: toRu(p.t), p: p.p, f: p.f || 0, img: p.th || p.i, img2: p.th ? p.i : "", u: p.u,
-      sold: !!p.s, d: p.d || "", o: p.o || [], x: p.x || [], n: p.n || "", ...catOf(p.t),
-      heroes: HEROES.filter(x => x[2].test(p.t)).map(x => x[1]),
+      sold: !!p.s, d: p.d || "", dt: !!p.dt, o: p.o || [], x: p.x || [], n: p.n || "", ...catOf(p.t),
+      heroes: HEROES.filter(x => x[2].test(p.t + " " + (p.o || []).join(" "))).map(x => x[1]),
     }));
-    items.forEach(p => { p.key = (p.t + " " + p.ru + " " + p.heroes.join(" ") + " " + (SUBNAME[p.sub] || "") + " " + p.id).toLowerCase(); });
+    items.forEach(p => { p.key = (p.t + " " + p.ru + " " + p.heroes.join(" ") + " " + (SUBNAME[p.sub] || "") + " " + p.o.join(" ") + " " + p.o.map(optRu).join(" ") + " " + p.id).toLowerCase(); });
     const ago = Math.round((Date.now() - new Date(updated)) / 6e4);
     $("sub").textContent = `${items.length} товаров · цены ${ago < 60 ? `${Math.max(ago, 1)} мин` : `${Math.round(ago / 60)} ч`} назад`;
     renderCats(); render(true); renderCartUI();
@@ -407,7 +322,10 @@ async function loadCatalog() {
   }
 }
 
-let sec = store.get("shop-sec") || "all", sub = "all", hero = "", page = 1;
+let sec = store.get("shop-sec") || "all", sub = "all", hero = "", band = "", size = "", page = 1;
+const BANDS = [["b1", "до 10,000원", 0, 10000], ["b2", "10–30,000원", 10000, 30000], ["b3", "30–70,000원", 30000, 70000], ["b4", "от 70,000원", 70000, 1e12]];
+const SIZES = ["XS", "S", "M", "L", "XL", "XXL", "FREE"];
+const hasSize = (p, s) => p.o.some(o => o.toUpperCase() === s && !p.x.includes(o));
 const PAGE = 40;
 function chip(id, name, n, on) { return `<button class="cat" data-id="${id}" aria-pressed="${on}">${name}<span>${n}</span></button>`; }
 function renderCats() {
@@ -426,14 +344,8 @@ function renderCats() {
   $("subs").hidden = subs.length < 2;
   $("subs").innerHTML = subs.length < 2 ? "" : [chip("all", "Все", count(p => p.sec === sec), sub === "all"), ...subs.map(([id, name, n]) => chip(id, name, n, id === sub))].join("");
   $("subs").querySelectorAll(".cat").forEach(b => b.onclick = () => { sub = b.dataset.id; renderCats(); render(true); haptic(); b.scrollIntoView({ inline: "center", block: "nearest" }); });
-  // «Чей мерч»: только те группировки и персонажи, по которым есть товары
-  const sel = $("hero"), cnt = {};
-  items.forEach(p => p.heroes.forEach(x => cnt[x] = (cnt[x] || 0) + 1));
-  const opt = kind => HEROES.filter(x => x[0] === kind && cnt[x[1]]).sort((a, b) => cnt[b[1]] - cnt[a[1]])
-    .map(x => `<option value="${esc(x[1])}" ${x[1] === hero ? "selected" : ""}>${esc(x[1])} (${cnt[x[1]]})</option>`).join("");
-  sel.innerHTML = `<option value="">Все герои</option><optgroup label="Группировки">${opt("g")}</optgroup><optgroup label="Персонажи">${opt("c")}</optgroup>`;
+  renderFilterTags();
 }
-$("hero").onchange = e => { hero = e.target.value; render(true); haptic(); };
 function filtered() {
   const q = $("q").value.trim().toLowerCase();
   const words = q ? q.split(/\s+/) : [];
@@ -441,6 +353,8 @@ function filtered() {
     (sec === "all" || (sec === "new" ? isNew(p) : p.sec === sec)) &&
     (sub === "all" || p.sub === sub) &&
     (!hero || p.heroes.includes(hero)) &&
+    (!band || (([, , lo, hi]) => p.p >= lo && p.p < hi)(BANDS.find(b => b[0] === band))) &&
+    (!size || hasSize(p, size)) &&
     (!$("inStock").checked || !p.sold) &&
     words.every(w => p.key.includes(w)));
   const s = $("sort").value;
@@ -487,7 +401,7 @@ const saveCart = () => { store.set("shop-cart", cart); renderCartUI(); };
 const byId = id => items.find(p => p.id === id);
 function cartTotals() {
   let krw = 0, n = 0;
-  cart.forEach(c => { const p = byId(c.id); if (p) { krw += p.p * c.q; n += c.q; } });
+  cart.forEach(c => { const p = byId(c.id); if (p) { krw += priceOf(p, c.o) * c.q; n += c.q; } });
   return { krw, n };
 }
 function renderCartUI() {
@@ -510,12 +424,13 @@ function addToCart(id, opt, q) {
 
 // ---------- Нижние листы ----------
 let sheetOpen = false, sheetProduct = null;
-function openSheet(html, label) {
-  const s = $("sheet"); s.innerHTML = `<div class="grab"></div><button class="x" id="sheetX" aria-label="Закрыть">×</button>` + html;
+function openSheet(html, label, keepScroll) {
+  const s = $("sheet"), y = keepScroll ? s.scrollTop : 0; s.innerHTML = `<div class="grab"></div><button class="x" id="sheetX" aria-label="Закрыть">×</button>` + html;
   s.setAttribute("aria-label", label);
   $("scrim").classList.add("open"); s.classList.add("open"); document.body.classList.add("locked");
   sheetOpen = true; renderCartUI();
   $("sheetX").onclick = closeSheet;
+  s.scrollTop = y;   // при выборе варианта карточка не прыгает наверх
   if (inTg) { tg.BackButton.show(); }
 }
 function closeSheet() {
@@ -537,30 +452,43 @@ function openProduct(id, keep) {
   sheetProduct = p;
   const sold = new Set(p.x);
   const free = p.o.filter(o => !sold.has(o));
-  let opt = keep && $("sheet").dataset.opt || (free.length === 1 ? free[0] : ""), q = 1;
+  // если включён фильтр «Чей мерч», сразу выбираем вариант с этим героем
+  const heroRe = hero && (HEROES.find(x => x[1] === hero) || [])[2];
+  const heroOpt = heroRe ? free.find(o => heroRe.test(o)) : "";
+  let opt = keep && $("sheet").dataset.opt || (free.length === 1 ? free[0] : heroOpt || ""), q = 1;
   const off = p.f ? Math.round((1 - p.p / p.f) * 100) : 0;
   const isSizes = p.o.length && p.o.every(o => /^(XXS|XS|S|M|L|XL|XXL|XXXL|\d?XL|FREE|F|\d{2,3})$/i.test(o));
+  const isHeroes = !isSizes && p.o.filter(o => HEROES.some(x => x[2].test(o)) || OPT_WORDS.some(w => o.includes(w[0]))).length >= p.o.length / 2;
+  const optWord = isSizes ? "размер" : isHeroes ? "персонажа" : "вариант";
+  let redraw = !!keep, showPhotos = false;
+  sheetPhotos = () => showPhotos;
+  let det = detCache[p.id];
+  if (p.dt && !det) loadDetails(p.id).then(d => { if (sheetProduct === p) { det = d; draw(); } });
   const draw = () => {
     openSheet(`
       <div class="big-ph">${p.img ? `<img src="${esc(p.img)}" alt="${esc(p.ru || p.t)}" data-alt="${esc(p.img2)}">` : ""}</div>
       <p class="p-ru">${esc(p.ru || p.t)}</p>${p.ru ? `<p class="p-ko" lang="ko">${esc(p.t)}</p>` : ""}
-      <div class="p-price"><b>${won(p.p)}</b>${p.f ? `<span><s>${won(p.f)}</s> −${off}%</span>` : ""}</div>
+      <div class="p-price"><b>${won(priceOf(p, opt))}</b>${p.f ? `<span><s>${won(p.f)}</s> −${off}%</span>` : ""}</div>
       <div class="hint" style="font-size:13px">Цена на сайте ARCHIVE.P, без учёта доставки</div>
       ${p.sold ? '<p class="label" style="color:var(--red);font-weight:600">Сейчас распродано. Можно включить слежку — бот напишет, когда товар появится.</p>' : ""}
-      ${p.o.length ? `<p class="label">${isSizes ? "Размер" : "Вариант"}</p>
-        <div class="opts">${p.o.map(o => `<button class="opt" data-o="${esc(o)}" aria-pressed="${o === opt}" ${sold.has(o) ? "disabled title='Распродано'" : ""}>${esc(o)}</button>`).join("")}</div>` : ""}
+      ${p.o.length ? `<p class="label">${isSizes ? "Размер" : isHeroes ? "Персонаж" : "Вариант"}${p.o.length > 6 ? ` · ${p.o.length - sold.size} из ${p.o.length} в наличии` : ""}</p>
+        <div class="opts">${p.o.map(o => `<button class="opt" data-o="${esc(o)}" aria-pressed="${o === opt}" ${sold.has(o) ? "disabled title='Распродано'" : ""} title="${esc(o)}">${esc(optRu(o))}</button>`).join("")}</div>` : ""}
       ${!p.sold ? `<p class="label">Количество</p><div class="qty"><button id="qm" aria-label="Меньше">−</button><output id="qv">${q}</output><button id="qp" aria-label="Больше">+</button></div>` : ""}
       <div class="actions">
-        ${!p.sold ? `<button class="primary" id="add" ${p.o.length && !opt ? "disabled" : ""}>${p.o.length && !opt ? (isSizes ? "Выберите размер" : "Выберите вариант") : "В корзину · " + won(p.p * q)}</button>` : ""}
+        ${!p.sold ? `<button class="primary" id="add" ${p.o.length && !opt ? "disabled" : ""}>${p.o.length && !opt ? "Выберите " + optWord : "В корзину · " + won(priceOf(p, opt) * q)}</button>` : ""}
         <button class="secondary" id="watch">🔔 ${p.sold ? "Сообщить, когда появится" : "Следить за ценой в боте"}</button>
       </div>
-      ${p.d ? `<p class="label">Описание с сайта</p><p class="desc" lang="ko">${esc(p.d)}</p>` : ""}
+      ${detailsHtml(p, det)}
       <p class="meta-line"><a class="linkish" href="${esc(p.u)}" target="_blank" rel="noopener" id="site">Открыть на archivep.kr</a> · товар № ${p.id}</p>`,
-      p.ru || p.t);
+      p.ru || p.t, redraw);
+    redraw = true;
     $("sheet").dataset.opt = opt;
     const img = $("sheet").querySelector(".big-ph img");
     if (img) img.onerror = () => { if (img.dataset.alt) { img.src = img.dataset.alt; img.dataset.alt = ""; } else img.remove(); };
     $("sheet").querySelectorAll(".opt").forEach(b => b.onclick = () => { opt = b.dataset.o; haptic(); draw(); });
+    const photosBtn = $("photosBtn");
+    if (photosBtn) photosBtn.onclick = () => { showPhotos = !showPhotos; haptic(); draw(); };
+    $("sheet").querySelectorAll(".gallery img").forEach(img => img.onerror = () => img.remove());
     if ($("qm")) { $("qm").onclick = () => { if (q > 1) { q--; draw(); } }; $("qp").onclick = () => { if (q < 20) { q++; draw(); } }; }
     if ($("add")) $("add").onclick = () => { addToCart(p.id, opt, q); closeSheet(); };
     $("watch").onclick = () => follow(p);
@@ -574,6 +502,77 @@ function follow(p) {
   if (inTg) tg.openTelegramLink(link); else window.open(link, "_blank");
 }
 
+// ---------- Подробности товара: характеристики, описание, фото (файл details/<номер>.json) ----------
+const detCache = {};
+async function loadDetails(id) {
+  if (detCache[id]) return detCache[id];
+  try {
+    const r = await fetch(`details/${id}.json?h=${Math.floor(Date.now() / 36e5)}`, { signal: AbortSignal.timeout(12000) });
+    detCache[id] = r.ok ? await r.json() : {};
+  } catch { detCache[id] = {}; }
+  return detCache[id];
+}
+function detailsHtml(p, det) {
+  if (p.dt && !det) return `<p class="loading-line">Загружаю характеристики и описание…</p>`;
+  det = det || {};
+  const spec = (det.spec || []).map(([k, v]) => (typeof specRu === "function" ? specRu(k, v) : [k, v]));
+  const text = det.text || p.d;
+  const imgs = det.img || [];
+  return `
+    ${spec.length ? `<p class="label">Характеристики</p><dl class="spec">${spec.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}
+    ${text ? `<p class="label">Описание с сайта</p><p class="desc" lang="ko">${esc(text)}</p>` : ""}
+    ${imgs.length ? `<p class="label">Фото и подробности с сайта</p>
+      <button class="secondary" id="photosBtn" style="width:100%">${showPhotosLabel(imgs.length)}</button>
+      ${sheetPhotos() ? `<div class="gallery">${imgs.map(u => `<img src="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`).join("")}</div>` : ""}` : ""}`;
+}
+// состояние «фото раскрыты» живёт внутри openProduct; эти две функции читают его через замыкание ниже
+let sheetPhotos = () => false;
+const showPhotosLabel = n => sheetPhotos() ? "Скрыть фото" : `Показать фото с описанием (${n})`;
+
+// ---------- Фильтры: чей мерч, цена, размер ----------
+const activeFilters = () => [hero && ["hero", hero], band && ["band", BANDS.find(b => b[0] === band)[1]], size && ["size", "Размер " + size]].filter(Boolean);
+function renderFilterTags() {
+  const act = activeFilters();
+  $("filtBtn").innerHTML = "Фильтры" + (act.length ? ` <b>${act.length}</b>` : "");
+  $("filtTags").innerHTML = act.map(([k, v]) => `<button data-k="${k}" aria-label="Убрать фильтр ${esc(v)}">${esc(v)} ×</button>`).join("");
+  $("filtTags").querySelectorAll("button").forEach(b => b.onclick = () => {
+    if (b.dataset.k === "hero") hero = ""; else if (b.dataset.k === "band") band = ""; else size = "";
+    renderFilterTags(); render(true); haptic();
+  });
+}
+function openFilters() {
+  const base = items.filter(p => (sec === "all" || (sec === "new" ? isNew(p) : p.sec === sec)) && (sub === "all" || p.sub === sub));
+  const cnt = {}; base.forEach(p => p.heroes.forEach(x => cnt[x] = (cnt[x] || 0) + 1));
+  const heroChips = kind => HEROES.filter(x => x[0] === kind && cnt[x[1]]).sort((a, b) => cnt[b[1]] - cnt[a[1]])
+    .map(x => `<button class="fchip" data-f="hero" data-v="${esc(x[1])}" aria-pressed="${hero === x[1]}">${esc(x[1])}<span>${cnt[x[1]]}</span></button>`).join("");
+  const sizes = SIZES.filter(s => base.some(p => hasSize(p, s)));
+  let again = false;
+  const draw = () => {
+    const n = filtered().length;
+    openSheet(`
+      <p class="p-ru" style="margin-top:4px">Фильтры</p>
+      <div class="fgroup"><h3>Чей мерч</h3>
+        ${heroChips("g") ? `<p class="sub-h">Группировки</p><div class="fchips">${heroChips("g")}</div>` : ""}
+        ${heroChips("c") ? `<p class="sub-h">Персонажи</p><div class="fchips">${heroChips("c")}</div>` : ""}
+        ${!heroChips("g") && !heroChips("c") ? '<p class="hint">В этом разделе нет товаров с героями</p>' : ""}</div>
+      <div class="fgroup"><h3>Цена</h3><div class="fchips">${BANDS.map(b => `<button class="fchip" data-f="band" data-v="${b[0]}" aria-pressed="${band === b[0]}">${b[1]}</button>`).join("")}</div></div>
+      ${sizes.length ? `<div class="fgroup"><h3>Есть мой размер</h3><div class="fchips">${sizes.map(s => `<button class="fchip" data-f="size" data-v="${s}" aria-pressed="${size === s}">${s}</button>`).join("")}</div>
+        <p class="hint" style="font-size:13px;margin:6px 0 0">Покажу только одежду, где этот размер ещё не распродан</p></div>` : ""}
+      <div class="sheet-actions"><button class="secondary" id="fReset">Сбросить</button><button class="primary" id="fShow" ${n ? "" : "disabled"}>${n ? `Показать ${n}` : "Ничего не найдено"}</button></div>`,
+      "Фильтры", again);
+    again = true;
+    $("sheet").querySelectorAll(".fchip").forEach(b => b.onclick = () => {
+      const f = b.dataset.f, v = b.dataset.v;
+      if (f === "hero") hero = hero === v ? "" : v; else if (f === "band") band = band === v ? "" : v; else size = size === v ? "" : v;
+      haptic(); draw(); renderFilterTags(); render(true);
+    });
+    $("fReset").onclick = () => { hero = band = size = ""; draw(); renderFilterTags(); render(true); };
+    $("fShow").onclick = () => { closeSheet(); window.scrollTo({ top: 0 }); };
+  };
+  draw();
+}
+$("filtBtn").onclick = openFilters;
+
 function openCart() {
   sheetProduct = null;
   const rows = cart.map((c, i) => ({ c, i, p: byId(c.id) })).filter(r => r.p);
@@ -583,8 +582,8 @@ function openCart() {
     <p class="p-ru" style="margin-top:4px">Корзина</p>
     ${rows.map(({ c, i, p }) => `<div class="cart-row">
       ${p.img ? `<img src="${esc(p.img)}" alt="">` : '<span class="noimg"></span>'}
-      <div><div class="t">${esc(p.ru || p.t)}</div><div class="s">${c.o ? esc(c.o) + " · " : ""}${won(p.p)} за шт.${p.sold ? " · <span style='color:var(--red)'>распродано</span>" : ""}</div></div>
-      <div class="r"><b>${won(p.p * c.q)}</b><div class="qty"><button data-i="${i}" data-d="-1" aria-label="Меньше">−</button><output>${c.q}</output><button data-i="${i}" data-d="1" aria-label="Больше">+</button></div></div>
+      <div><div class="t">${esc(p.ru || p.t)}</div><div class="s">${c.o ? esc(optRu(c.o)) + " · " : ""}${won(priceOf(p, c.o))} за шт.${p.sold ? " · <span style='color:var(--red)'>распродано</span>" : ""}</div></div>
+      <div class="r"><b>${won(priceOf(p, c.o) * c.q)}</b><div class="qty"><button data-i="${i}" data-d="-1" aria-label="Меньше">−</button><output>${c.q}</output><button data-i="${i}" data-d="1" aria-label="Больше">+</button></div></div>
     </div>`).join("")}
     <div class="total"><span>Итого · ${n} шт.</span><b>${won(krw)}</b></div>
     <div class="hint" style="text-align:right;font-size:13px">без учёта доставки</div>
