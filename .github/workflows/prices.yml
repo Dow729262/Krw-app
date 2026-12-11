@@ -21,10 +21,13 @@ jobs:
         run: python3 -m pip install --quiet --user --break-system-packages pillow || python3 -m pip install --quiet --user pillow || echo "Pillow не установился, фото будут браться прямо с сайта"
       - name: Собрать цены
         run: python3 update_prices.py
+      - name: Русские названия
+        run: if [ -f ru.js ]; then node ru.js prices.json; else echo "ru.js нет — пропускаю"; fi
       - name: Сохранить prices.json
         run: |
           git config user.name "prices-bot"
           git config user.email "prices-bot@users.noreply.github.com"
           git add prices.json
           if [ -d img ]; then git add img; fi
+          if [ -d details ]; then git add details; fi
           if git diff --cached --quiet; then echo "Цены не изменились"; else git commit -m "Обновление цен ARCHIVE.P" && git push; fi
