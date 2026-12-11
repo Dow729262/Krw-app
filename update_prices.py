@@ -323,6 +323,26 @@ def category_ids(cate: int, kind: str) -> list:
     return ids
 
 
+def new_ids() -> list:
+    """Товары из блока «새롭게 제작되었어요» (новинки) на главной странице сайта — по ним ставим метку «Новинка»."""
+    try:
+        html = get(BASE + "/")
+    except Exception as e:
+        print("главная не открылась:", e)
+        return []
+    i = html.find("새롭게")
+    if i < 0:
+        print("блок новинок на главной не найден")
+        return []
+    start = html.find("xans-product-listmain", i)
+    end = html.find("xans-product-listmain", start + 40) if start >= 0 else -1
+    chunk = html[i:end] if 0 <= start < end and end - i < 200000 else html[i:i + 60000]
+    found = re.findall(r"/product/[^\"'\s<>]*?/(\d+)/category/", chunk) + re.findall(r"product_no=(\d+)", chunk)
+    ids = list(dict.fromkeys(found))[:40]
+    print(f"новинок на главной: {len(ids)}")
+    return ids
+
+
 def collect_cats(prev: dict) -> dict:
     cats = {}
     for cate, kind in BANNER_CATS.items():
@@ -418,6 +438,7 @@ def main() -> int:
                       "sold": sum(1 for x in products.values() if x.get("s"))},
             "debug": DEBUG,
             "cats": collect_cats(prev_data.get("cats") or {}),
+            "newIds": new_ids() or prev_data.get("newIds") or [],
             "products": dict(sorted(products.items(), key=lambda kv: int(kv[0])))}
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))

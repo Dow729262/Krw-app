@@ -44,7 +44,8 @@
   /* ---- шапка ---- */
   .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding: 4px 4px 12px; }
   .brand { margin: 0; font-family: var(--num); font-weight: 700; font-size: 26px; letter-spacing: -0.02em; line-height: 1; }
-  .brand small { display: block; font-family: "Onest", sans-serif; font-weight: 500; font-size: 14px; letter-spacing: 0; color: var(--hint); margin-top: 6px; }
+  .brand small { display: block; font-family: "Onest", sans-serif; font-weight: 500; font-size: 14px; letter-spacing: 0; color: var(--hint); margin-top: 6px; white-space: nowrap; }
+  @media (max-width: 380px) { .brand small { font-size: 13px; } }
 
   /* ---- поиск и фильтры (прилипают к верху) ---- */
   .tools { position: sticky; top: 0; z-index: 5; margin: 0 -12px; padding: 8px 12px 10px;
@@ -120,12 +121,15 @@
   @media (prefers-reduced-motion: reduce) { .sheet, .scrim { transition: none; } }
   .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 10px; }
   .x { position: absolute; z-index: 3; right: 12px; top: 10px; width: 34px; height: 34px; border-radius: 50%; background: var(--soft); font-size: 18px; color: var(--hint); }
-  .big-ph { position: relative; aspect-ratio: 1; max-height: 46vh; width: 100%; border-radius: 16px; overflow: hidden; background: var(--soft); margin-top: 6px; }
+  /* рамка подстраивается под пропорции фото; если фото всё же уже рамки — по краям его же размытый фон, без серых полос */
+  .big-ph { position: relative; aspect-ratio: var(--ar, 3 / 4); width: min(100%, calc(62vh * var(--ar, 0.75))); margin: 6px auto 0; border-radius: 16px; overflow: hidden; background: var(--soft); transition: aspect-ratio .3s, width .3s; }
   .big-ph .strip { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
   .big-ph .strip::-webkit-scrollbar { display: none; }
-  .big-ph img { flex: none; width: 100%; height: 100%; object-fit: contain; display: block; scroll-snap-align: center; }
-  .dots { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 5px; pointer-events: none; }
-  .dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.55); box-shadow: 0 0 2px rgba(0,0,0,.4); }
+  .big-ph .slide { flex: none; width: 100%; height: 100%; position: relative; overflow: hidden; scroll-snap-align: center; }
+  .big-ph .slide::before { content: ""; position: absolute; inset: -30px; background: var(--bg) center / cover no-repeat; filter: blur(28px) saturate(1.1); opacity: .9; }
+  .big-ph .slide img { position: relative; width: 100%; height: 100%; object-fit: contain; display: block; }
+  .dots { position: absolute; left: 50%; transform: translateX(-50%); bottom: 10px; display: flex; justify-content: center; gap: 5px; pointer-events: none; padding: 5px 8px; border-radius: 999px; background: rgba(0,0,0,.28); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.5); }
   .dots i.on { background: #fff; }
   .p-ru { font-size: 19px; font-weight: 700; line-height: 1.25; margin: 14px 0 2px; }
   .p-ko { color: var(--hint); font-size: 13px; margin: 0; }
@@ -178,6 +182,44 @@
     opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; white-space: nowrap; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+  /* ---- Эмблема 山崎 на фоне — как в приложении курса: светится, «дышит», двигается при прокрутке и наклоне телефона ---- */
+  :root { --gold: #ffcf3a; }
+  .emblem { position: fixed; left: 50%; top: 50%; width: min(108vw, 560px); aspect-ratio: 1; z-index: 0; pointer-events: none;
+    --py: 0px; --tx: 0px; --ty: 0px; --rot: 0deg;
+    transform: translate(-50%, -50%) translate3d(var(--tx), calc(var(--py) + var(--ty)), 0) rotate(var(--rot));
+    will-change: transform; opacity: .42; }
+  .emblem img { position: absolute; inset: 0; width: 100%; height: 100%;
+    filter: drop-shadow(0 0 6px var(--gold)) drop-shadow(0 0 22px color-mix(in srgb, var(--gold) 70%, transparent)); }
+  .emblem::before { content: ""; position: absolute; inset: 8%; border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--gold) 34%, transparent) 0%, transparent 68%);
+    filter: blur(24px); opacity: .5; }
+  @media (prefers-reduced-motion: no-preference) {
+    .emblem::before { animation: breathe 4.5s ease-in-out infinite alternate; }
+    .emblem img { animation: flicker 4.5s ease-in-out infinite alternate; }
+  }
+  @keyframes breathe { from { opacity: .3; transform: scale(.94); } to { opacity: .8; transform: scale(1.04); } }
+  @keyframes flicker { from { opacity: .82; } to { opacity: 1; } }
+  @media (prefers-color-scheme: dark) { :root:not([data-tg]) .emblem { opacity: .55; } }
+  :root[data-dark] .emblem { opacity: .55; }
+  /* в светлой теме золото темнее, иначе оно теряется на светлом фоне */
+  @media (prefers-color-scheme: light) { :root:not([data-tg]) .emblem img { filter: brightness(.74) saturate(1.7) drop-shadow(0 0 8px rgba(240,170,20,.6)); } }
+  :root[data-tg]:not([data-dark]) .emblem img { filter: brightness(.74) saturate(1.7) drop-shadow(0 0 8px rgba(240,170,20,.6)); }
+  main { position: relative; z-index: 1; }
+  /* карточки — как матовое стекло: свечение мягко проступает сквозь них */
+  .card { background: color-mix(in srgb, var(--surface) 82%, transparent); -webkit-backdrop-filter: blur(4px) saturate(1.2); backdrop-filter: blur(4px) saturate(1.2); }
+
+  /* переключатель фона: с эмблемой / обычный */
+  :root[data-plain] .emblem { display: none; }
+  :root[data-plain] .card { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .top-r { display: flex; align-items: center; gap: 8px; align-self: center; flex: none; }
+  .bg-btn { flex: none; width: 34px; height: 34px; border-radius: 50%; padding: 7px; background: var(--soft); display: grid; place-items: center; }
+  .bg-btn img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 0 4px rgba(255,207,58,.7)); transition: opacity .25s, filter .25s; }
+  .bg-btn[aria-pressed="false"] img { opacity: .35; filter: grayscale(1); }
+
+  /* логотип «컬트 Shop» — красится в цвет текста темы, поэтому виден и в тёмной, и в светлой теме */
+  .logo { flex: none; width: clamp(70px, 22vw, 96px); aspect-ratio: 760 / 358; background: var(--text);
+    -webkit-mask: url(logo.png) center / contain no-repeat; mask: url(logo.png) center / contain no-repeat; opacity: .92; }
+
   /* ---------- Баннеры-подборки, как на главной сайта ---------- */
   .banners { margin: 0 -12px 6px; }
   .bn-strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; gap: 10px; padding: 0 12px; scroll-padding: 0 12px; }
@@ -220,9 +262,14 @@
 </style>
 </head>
 <body>
+<div class="emblem" id="emblem" aria-hidden="true"><img src="yamazaki.webp" alt="" decoding="async"></div>
 <main>
   <header class="top">
     <h1 class="brand">ARCHIVE.P<small id="sub">Загружаю каталог…</small></h1>
+    <div class="top-r">
+      <button type="button" class="bg-btn" id="bgBtn" aria-pressed="true" aria-label="Фон с эмблемой 山崎"><img src="yamazaki.webp" alt=""></button>
+      <span class="logo" role="img" aria-label="컬트 Shop"></span>
+    </div>
 
   </header>
 
@@ -370,13 +417,20 @@ let cats = {}, bn = null;   // bn — открытая подборка
 // ---------- Каталог ----------
 let items = [], updated = "";
 const today = new Date();
-const isNew = p => p.n && (today - new Date(p.n)) / 864e5 <= 14;   // новинка — первые две недели
+// «Новинка» — как на сайте: товары из блока «새롭게 제작되었어요» на главной ARCHIVE.P.
+// Пока робот его не собрал — только то, что появилось в каталоге за 14 дней ПОСЛЕ самого первого обхода
+// (иначе при первом обходе «новым» оказывается весь каталог).
+let NEW = null, firstSeen = "";
+const isNew = p => NEW ? NEW.has(p.id) : !!(p.n && p.n > firstSeen && (today - new Date(p.n)) / 864e5 <= 14);
 async function loadCatalog() {
   try {
     const r = await fetch("prices.json?h=" + Math.floor(Date.now() / 36e5), { signal: AbortSignal.timeout(15000) });
     if (!r.ok) throw new Error(r.status);
     const data = await r.json();
     updated = data.updated; cats = data.cats || {};
+    NEW = (data.newIds || []).length ? new Set(data.newIds.map(String)) : null;
+    firstSeen = Object.values(data.products || {}).map(p => (p.n || "").slice(0, 10)).filter(Boolean).sort()[0] || "";
+    if (firstSeen) firstSeen += "T23:59:59";
     items = Object.entries(data.products || {}).filter(([, p]) => !HIDDEN.test(p.t)).map(([id, p]) => ({
       id, t: p.t, ru: toRu(p.t), p: p.p, f: p.f || 0, img: p.th ? p.th + "?v=" + (p.tv || 1) : p.i, img2: p.th ? p.i : "", u: p.u,
       sold: !!p.s, d: p.d || "", rd: p.rd || "", dt: !!p.dt, o: p.o || [], x: p.x || [], n: p.n || "", ...catOf(p.t),
@@ -384,7 +438,7 @@ async function loadCatalog() {
     }));
     items.forEach(p => { p.key = (p.t + " " + p.ru + " " + p.heroes.join(" ") + " " + (SUBNAME[p.sub] || "") + " " + p.o.join(" ") + " " + p.o.map(optRu).join(" ") + " " + p.id).toLowerCase(); });
     const ago = Math.round((Date.now() - new Date(updated)) / 6e4);
-    $("sub").textContent = `${items.length} товаров · цены ${ago < 60 ? `${Math.max(ago, 1)} мин` : `${Math.round(ago / 60)} ч`} назад`;
+    $("sub").textContent = `${items.length} товаров · ${ago < 60 ? `${Math.max(ago, 1)} мин` : `${Math.round(ago / 60)} ч`} назад`;
     renderCats(); render(true); renderCartUI(); renderBanners();
     const deep = new URLSearchParams(location.search).get("p") || (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param || "").replace(/^p/, "");
     if (deep && items.some(p => p.id === deep)) openProduct(deep);
@@ -637,11 +691,19 @@ function openProduct(id, keep) {
     redraw = true;
     $("sheet").dataset.opt = opt;
     const img = $("sheet").querySelector(".big-ph img");
-    if (img) img.onerror = () => { if (img.dataset.alt) { img.src = img.dataset.alt; img.dataset.alt = ""; } else img.remove(); };
+    if (img) {
+      img.onerror = () => { if (img.dataset.alt) { img.src = img.dataset.alt; img.dataset.alt = ""; } else img.remove(); };
+      const fit = () => {   // рамка — по пропорциям главного фото (от квадрата до 3:4 и чуть уже)
+        if (!img.naturalWidth) return;
+        const r = Math.min(1.25, Math.max(0.66, img.naturalWidth / img.naturalHeight));
+        img.closest(".big-ph").style.setProperty("--ar", r.toFixed(3));
+      };
+      if (img.complete) fit(); else img.addEventListener("load", fit, { once: true });
+    }
     $("sheet").querySelectorAll(".opt").forEach(b => b.onclick = () => { opt = b.dataset.o; haptic(); draw(); });
     const strip = $("strip");
     if (strip) {
-      strip.querySelectorAll("img").forEach((img, i) => { if (i) img.onerror = () => { img.remove(); const d = $("dots"); if (d && d.lastChild) d.lastChild.remove(); }; });
+      strip.querySelectorAll("img").forEach((img, i) => { if (i) img.onerror = () => { img.closest(".slide").remove(); const d = $("dots"); if (d && d.lastChild) d.lastChild.remove(); if (d && d.children.length < 2) d.remove(); }; });
       strip.onscroll = () => { const i = Math.round(strip.scrollLeft / strip.clientWidth); const d = $("dots"); if (d) [...d.children].forEach((x, k) => x.classList.toggle("on", k === i)); };
     }
     const photosBtn = $("photosBtn");
@@ -705,9 +767,10 @@ function bigPhotos(p, det) {
   const main = p.img2 || p.img;
   const list = [main, ...((det && det.ph) || [])].filter(Boolean);
   if (!list.length) return "";
+  const bg = u => `style="--bg:url('${esc(u)}')"`;
   const imgs = list.map((u, i) => i
-    ? `<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
-    : `<img src="${esc(u)}" alt="${esc(p.ru || p.t)}" referrerpolicy="no-referrer" data-alt="${p.img2 ? esc(p.img) : ""}"${p.img2 ? ` style="background:url('${esc(p.img)}') center/contain no-repeat"` : ""}>`).join("");
+    ? `<div class="slide" ${bg(u)}><img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer"></div>`
+    : `<div class="slide" ${bg(p.img || u)}><img src="${esc(u)}" alt="${esc(p.ru || p.t)}" referrerpolicy="no-referrer" data-alt="${p.img2 ? esc(p.img) : ""}"></div>`).join("");
   return `<div class="strip" id="strip">${imgs}</div>${list.length > 1 ? `<div class="dots" id="dots">${list.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}`;
 }
 
@@ -780,6 +843,47 @@ function openCart() {
 }
 
 loadCatalog();
+
+// ---------- Эмблема 山崎: уезжает медленнее страницы и чуть поворачивается, следует за наклоном телефона ----------
+(() => {
+  const em = $("emblem");
+  if (!em || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let scroll = 0, tx = 0, ty = 0, gx = 0, gy = 0, raf = 0;
+  const frame = () => {
+    raf = 0;
+    tx += (gx - tx) * 0.08; ty += (gy - ty) * 0.08;
+    em.style.setProperty("--py", (-scroll * 0.12).toFixed(1) + "px");
+    em.style.setProperty("--rot", (scroll * 0.012).toFixed(2) + "deg");
+    em.style.setProperty("--tx", tx.toFixed(1) + "px");
+    em.style.setProperty("--ty", ty.toFixed(1) + "px");
+    if (Math.abs(gx - tx) > 0.2 || Math.abs(gy - ty) > 0.2) raf = requestAnimationFrame(frame);
+  };
+  const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  addEventListener("scroll", () => { scroll = scrollY; kick(); }, { passive: true });
+  const tilt = (beta, gamma) => {
+    gx = Math.max(-1, Math.min(1, (gamma || 0) / 30)) * 18;
+    gy = Math.max(-1, Math.min(1, ((beta || 0) - 45) / 30)) * 18;
+    kick();
+  };
+  if (tg && tg.DeviceOrientation && tg.isVersionAtLeast && tg.isVersionAtLeast("8.0")) {
+    tg.onEvent("deviceOrientationChanged", () => { const o = tg.DeviceOrientation, k = 180 / Math.PI; tilt(o.beta * k, o.gamma * k); });
+    try { tg.DeviceOrientation.start({ refresh_rate: 60 }); } catch {}
+  } else {
+    addEventListener("deviceorientation", e => tilt(e.beta, e.gamma));
+  }
+})();
+
+// ---------- Фон: с эмблемой или обычный (выбор запоминается) ----------
+(() => {
+  const btn = $("bgBtn"), root = document.documentElement;
+  const apply = on => { root.toggleAttribute("data-plain", !on); btn.setAttribute("aria-pressed", String(on)); };
+  apply(store.get("shop-emblem") !== "off");
+  btn.onclick = () => {
+    const on = btn.getAttribute("aria-pressed") !== "true";
+    apply(on); store.set("shop-emblem", on ? "on" : "off"); haptic();
+    toast(on ? "Фон с эмблемой 山崎" : "Обычный фон");
+  };
+})();
 </script>
 </body>
 </html>
