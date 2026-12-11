@@ -234,6 +234,9 @@ def main() -> int:
     repo = os.getenv("GITHUB_REPOSITORY", "")
     shop_url = os.getenv("SHOP_URL") or (
         f"https://{repo.split('/')[0].lower()}.github.io/{repo.split('/')[1]}/shop.html?bot={me['username']}" if "/" in repo else "")
+    # версия в ссылке: после каждой загрузки файлов ссылка новая, и Telegram не показывает старый магазин из кэша
+    if shop_url and os.getenv("GITHUB_SHA"):
+        shop_url += ("&" if "?" in shop_url else "?") + "v=" + os.environ["GITHUB_SHA"][:7]
 
     updates = tg("getUpdates", offset=state["offset"], timeout=0, allowed_updates=["message", "callback_query"]) or []
     print(f"новых сообщений: {len(updates)}, подписчиков: {len(state['chats'])}, товаров в каталоге: {len(catalog)}")
