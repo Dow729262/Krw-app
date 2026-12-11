@@ -14,6 +14,7 @@ vm.runInThisContext(fs.readFileSync(__dirname + "/ru.js", "utf8"));   // даё�
 const NAMES = RU.filter(([k, v]) => /[가-힣]/.test(k) && /^[«A-ZА-ЯЁ]/.test(v) && k !== "크루")
   .sort((a, b) => b[0].length - a[0].length);
 const CACHE_FILE = "tr_cache.json";
+const NAMES_V = "n2|";   // меняется, когда правим имена — тогда описания переводятся заново с новыми именами
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function tidy(s) {
@@ -62,17 +63,19 @@ async function translate(text) {
 
   let done = 0, fresh = 0, fails = 0;
   for (const [text, put] of jobs) {
-    let ru = cache[text];
+    const key = NAMES_V + text;
+    let ru = cache[key];
     if (!ru && fails < 5 && fresh < 600) {
       try {
         ru = await translate(prepare(text).slice(0, 4500));
-        if (ru) { cache[text] = ru; fresh++; fails = 0; }
+        if (ru) { cache[key] = ru; fresh++; fails = 0; }
         await sleep(250);
       } catch (e) { fails++; console.log("переводчик не ответил:", e.message); await sleep(2000); }
     }
     if (ru) { put(ru); done++; }
   }
   fs.writeFileSync(file, JSON.stringify(data));
+  for (const k of Object.keys(cache)) if (!k.startsWith(NAMES_V)) delete cache[k];   // старые переводы со старыми именами больше не нужны
   fs.writeFileSync(CACHE_FILE, JSON.stringify(cache));
   console.log(`Русские описания: ${done} из ${jobs.length} (новых переводов ${fresh})`);
 })();

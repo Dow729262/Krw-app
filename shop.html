@@ -234,7 +234,7 @@
   <div class="tools">
     <div class="search">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="q" type="search" placeholder="Поиск: Чонгон, худи, 천량…" autocomplete="off" aria-label="Поиск по каталогу">
+      <input id="q" type="search" placeholder="Поиск: Чон Гон, худи, 천량…" autocomplete="off" aria-label="Поиск по каталогу">
       <button class="clear" id="qClear" aria-label="Очистить поиск" hidden>×</button>
     </div>
     <div class="cats" id="cats" role="group" aria-label="Разделы"></div>
@@ -338,11 +338,11 @@ const SUBNAME = Object.fromEntries(RULES.map(r => [r[1], r[2]]));
 const HEROES = [
   ["g", "«Работяги»", /일해회|一亥會|一姟會|워커스/], ["g", "Goddog", /갓독|GODDDOG|(^|\s)DG\s/i], ["g", "«Большие шишки»", /빅딜|BIG ?DEAL/i],
   ["g", "Пусан", /부산/], ["g", "Хостел", /호스텔|HOSTEL/i], ["g", "«Союзники»", /얼라이드|ALLIED/i], ["g", "Чхонлян", /천량/],
-  ["g", "Burn Knuckle", /번너클/], ["g", "Ямадзаки", /야마자키/], ["g", "Crew", /크루/], ["g", "Хыгакхве", /흑학회/],
-  ["c", "Пак Хён Сок", /박형석|형석/], ["c", "Пак Чонгон", /박종건|종건/], ["c", "Ким Джунгу", /김준구|준구/], ["c", "Ли Джинсон", /이진성|진성/],
-  ["c", "Васко", /바스코/], ["c", "Сироони", /시로오니/], ["c", "Сон Ёхан", /성요한|요한/], ["c", "Юк Сонджи", /육성지/], ["c", "На Джэгён", /나재견/],
-  ["c", "Ким Ки Мён", /김기명/], ["c", "Ким Ки Тхэ", /김기태/], ["c", "Со Сонын", /서성은/], ["c", "Хон Джэёль", /홍재열/], ["c", "Ли Джи Хун", /이지훈/],
-  ["c", "Юджин", /유진/], ["c", "Ким Габрён", /김갑룡|갑룡/], ["c", "Чан Хён", /장현/], ["c", "Рюхэй", /류헤이/], ["c", "О Чхансу", /오창수/],
+  ["g", "Burn Knuckle", /번너클/], ["g", "Ямадзаки", /야마자키/], ["g", "Crew", /크루/], ["g", "«Тёмное общество»", /흑악회|흑학회/], ["g", "«Белый тигр»", /백호/], ["g", "«Банда Джинрара»", /진랑파/],
+  ["c", "Пак Хён Сок", /박형석|형석/], ["c", "Пак Чон Гон", /박종건|종건/], ["c", "Ким Джун Гу", /김준구|준구/], ["c", "Ли Джин Сон", /이진성|진성/],
+  ["c", "Васко", /바스코/], ["c", "Широ Они", /시로오니/], ["c", "Сон Ёхан", /성요한|요한/], ["c", "Юк Сон Джи", /육성지/], ["c", "На Джэ Гён", /나재견/],
+  ["c", "Ким Ки Мён", /김기명/], ["c", "Ким Ки Тхэ", /김기태/], ["c", "Со Сон Ын", /서성은/], ["c", "Хон Джэёль", /홍재열/], ["c", "Ли Джи Хун", /이지훈/],
+  ["c", "Юджин", /유진/], ["c", "Ким Гап Рён", /김갑룡|갑룡/], ["c", "Чан Хён", /장현/], ["c", "Рюхэй", /류헤이/], ["c", "О Чан Су", /오창수/],
 ];
 
 // ---------- Цены: в вонах, в том же виде, что на сайте ARCHIVE.P (139,000원) ----------
@@ -352,7 +352,7 @@ const won = krw => Math.round(krw).toLocaleString("en-US") + "원";
 // Порядок — как на главной ARCHIVE.P. Баннер без картинки в репозитории просто не показывается.
 const BANNERS = [
   { img: "banners/random.jpg",   cat: 126, name: "Рандом" },
-  { img: "banners/boxing.jpg",   product: "323", name: "Куртка Ли Джинсона" },
+  { img: "banners/boxing.jpg",   product: "323", name: "Куртка Ли Джин Сона" },
   { img: "banners/vvip.jpg",     cat: 121, name: "VVIP" },
   { img: "banners/goodness.jpg", cat: 153, name: "Линия смерти" },
   { img: "banners/busan.jpg",    cat: 119, name: "Splash in Busan" },
@@ -418,12 +418,13 @@ function renderCats() {
   $("subs").querySelectorAll(".cat").forEach(b => b.onclick = () => { sub = b.dataset.id; renderCats(); render(true); haptic(); b.scrollIntoView({ inline: "center", block: "nearest" }); });
   renderFilterTags();
 }
+const hit = (p, w) => p.key.includes(w) || (p.key2 || (p.key2 = p.key.replace(/\s+/g, ""))).includes(w);   // «чонгон» найдёт «Чон Гон»
 function filtered() {
   const q = $("q").value.trim().toLowerCase();
   const words = q ? q.split(/\s+/) : [];
   if (bn) {   // подборка с баннера: товары раздела в порядке сайта
     const order = new Map((cats[bn.cat] || []).map((id, i) => [String(id), i]));
-    return items.filter(p => order.has(p.id) && (!$("inStock").checked || !p.sold) && words.every(w => p.key.includes(w)))
+    return items.filter(p => order.has(p.id) && (!$("inStock").checked || !p.sold) && words.every(w => hit(p, w)))
       .sort((a, b) => (a.sold - b.sold) || order.get(a.id) - order.get(b.id));
   }
   let list = items.filter(p =>
@@ -433,7 +434,7 @@ function filtered() {
     (!band || (([, , lo, hi]) => p.p >= lo && p.p < hi)(BANDS.find(b => b[0] === band))) &&
     (!size || hasSize(p, size)) &&
     (!$("inStock").checked || !p.sold) &&
-    words.every(w => p.key.includes(w)));
+    words.every(w => hit(p, w)));
   const s = $("sort").value;
   const by = { new: (a, b) => (b.n || "").localeCompare(a.n || "") || b.id - a.id, cheap: (a, b) => a.p - b.p, exp: (a, b) => b.p - a.p,
                name: (a, b) => (a.ru || a.t).localeCompare(b.ru || b.t, "ru") }[s];
