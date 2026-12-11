@@ -173,17 +173,24 @@ def details(page: str) -> dict:
     det = {}
     if spec:
         det["spec"] = spec[:15]
-    # блок подробного описания
-    m = re.search(r'id\s*=\s*"prdDetail"|class\s*=\s*"[^"]*\b(prdDetail|detailArea|detail_cont|xans-product-additional)\b', page)
+    # дополнительные фото товара — галерея наверху страницы (кроме первого: оно уже есть как главное фото)
+    photos = []
+    g = re.search(r"xans-product-addimage.*?</ul>", page, re.S)
+    if g:
+        for src in re.findall(r'<img\b[^>]*\bsrc\s*=\s*"([^"]+)"', g.group(0)):
+            src = "https:" + src if src.startswith("//") else (BASE + src if src.startswith("/") else src)
+            if src not in photos:
+                photos.append(src)
+    # подробное описание — только блок prdDetailContent (до «관련상품»/отзывов); на этом сайте это картинки
+    imgs, text = [], ""
+    m = re.search(r'id\s*=\s*"prdDetailContent"', page)
     if m:
-        start = page.rfind("<", 0, m.start())
         tag_end = page.find(">", m.start())
-        end_m = re.search(r'id\s*=\s*"(prdReview|prdQnA|prdInfo|prdRelated)"|xans-product-review|xans-board-listpackage', page[tag_end:])
-        end = page.rfind("<", 0, tag_end + end_m.start()) if end_m else start + 150000
-        region = page[tag_end + 1: end]
-        imgs_region = page[start: end]
-        imgs = []
-        for tag in re.findall(r"<img\b[^>]*>", imgs_region, re.I):
+        end_m = re.search(r"<!--\s*관련상품|xans-product-relation|id\s*=\s*\"(prdReview|prdQnA|prdInfo)\"", page[tag_end:])
+        region = page[tag_end + 1: tag_end + end_m.start()] if end_m else page[tag_end + 1: tag_end + 80000]
+        for tag in re.findall(r"<img\b[^>]*>", region, re.I):
+            if re.search(r'data-origin-src\s*=\s*"[^"]*notice', tag, re.I):
+                continue   # общая памятка магазина (доставка, обмен) — не про товар
             src = (re.search(r'ec-data-src\s*=\s*"([^"]+)"', tag) or re.search(r'\bsrc\s*=\s*"([^"]+)"', tag) or [None, None])[1]
             if not src or re.search(r"\.(svg|gif)(\?|$)|morenvyimg|/icon|btn_|blank\.|spacer|loading", src, re.I):
                 continue
@@ -191,13 +198,14 @@ def details(page: str) -> dict:
             src = "https:" + src if src.startswith("//") else (BASE + src if src.startswith("/") else src)
             if src not in imgs:
                 imgs.append(src)
-        if imgs:
-            det["img"] = imgs[:30]
+        region = re.sub(r"<upsell-[^>]*>.*?</upsell-[^>]*>|<!--.*?-->", " ", region, flags=re.S)
         text = clean(region)
-        lines = [l for l in text.split("\n") if len(l) > 1 and not re.fullmatch(r"(상세정보|상품상세정보|구매안내|상품후기|상품문의|Q&A|DETAIL|INFO|REVIEW|\d+)", l, re.I)]
-        text = "\n".join(lines).strip()
-        if len(text) >= 15:
-            det["text"] = text[:2500]
+    if photos[1:]:
+        det["ph"] = photos[1:8]
+    if imgs:
+        det["img"] = imgs[:30]
+    if len(text) >= 15:
+        det["text"] = text[:2500]
     return det
 
 
@@ -269,7 +277,7 @@ def fetch_item(pid: str, url: str):
             page = get(url)
             item = parse(page, url)
             if pid in DEBUG_IDS:
-                DEBUG[pid] = {"found": bool(item), "sold": bool(item and item.get("s")), "detail": detail_excerpt(page),
+                DEBUG[pid] = {"found": bool(item), "sold": bool(item and item.get("s")),
                               "parsed": (item or {}).get("_det", {}) if isinstance(item, dict) else {}}
             break
         except Exception as e:  # noqa: BLE001

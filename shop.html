@@ -120,8 +120,13 @@
   @media (prefers-reduced-motion: reduce) { .sheet, .scrim { transition: none; } }
   .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 10px; }
   .x { position: absolute; z-index: 3; right: 12px; top: 10px; width: 34px; height: 34px; border-radius: 50%; background: var(--soft); font-size: 18px; color: var(--hint); }
-  .big-ph { aspect-ratio: 1; max-height: 46vh; width: 100%; border-radius: 16px; overflow: hidden; background: var(--soft); margin-top: 6px; }
-  .big-ph img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .big-ph { position: relative; aspect-ratio: 1; max-height: 46vh; width: 100%; border-radius: 16px; overflow: hidden; background: var(--soft); margin-top: 6px; }
+  .big-ph .strip { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .big-ph .strip::-webkit-scrollbar { display: none; }
+  .big-ph img { flex: none; width: 100%; height: 100%; object-fit: contain; display: block; scroll-snap-align: center; }
+  .dots { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 5px; pointer-events: none; }
+  .dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.55); box-shadow: 0 0 2px rgba(0,0,0,.4); }
+  .dots i.on { background: #fff; }
   .p-ru { font-size: 19px; font-weight: 700; line-height: 1.25; margin: 14px 0 2px; }
   .p-ko { color: var(--hint); font-size: 13px; margin: 0; }
   .p-price { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 10px 0 2px; }
@@ -466,7 +471,7 @@ function openProduct(id, keep) {
   if (p.dt && !det) loadDetails(p.id).then(d => { if (sheetProduct === p) { det = d; draw(); } });
   const draw = () => {
     openSheet(`
-      <div class="big-ph">${p.img ? `<img src="${esc(p.img)}" alt="${esc(p.ru || p.t)}" data-alt="${esc(p.img2)}">` : ""}</div>
+      <div class="big-ph">${bigPhotos(p, det)}</div>
       <p class="p-ru">${esc(p.ru || p.t)}</p>${p.ru ? `<p class="p-ko" lang="ko">${esc(p.t)}</p>` : ""}
       <div class="p-price"><b>${won(priceOf(p, opt))}</b>${p.f ? `<span><s>${won(p.f)}</s> −${off}%</span>` : ""}</div>
       <div class="hint" style="font-size:13px">Цена на сайте ARCHIVE.P, без учёта доставки</div>
@@ -486,6 +491,11 @@ function openProduct(id, keep) {
     const img = $("sheet").querySelector(".big-ph img");
     if (img) img.onerror = () => { if (img.dataset.alt) { img.src = img.dataset.alt; img.dataset.alt = ""; } else img.remove(); };
     $("sheet").querySelectorAll(".opt").forEach(b => b.onclick = () => { opt = b.dataset.o; haptic(); draw(); });
+    const strip = $("strip");
+    if (strip) {
+      strip.querySelectorAll("img").forEach((img, i) => { if (i) img.onerror = () => { img.remove(); const d = $("dots"); if (d && d.lastChild) d.lastChild.remove(); }; });
+      strip.onscroll = () => { const i = Math.round(strip.scrollLeft / strip.clientWidth); const d = $("dots"); if (d) [...d.children].forEach((x, k) => x.classList.toggle("on", k === i)); };
+    }
     const photosBtn = $("photosBtn");
     if (photosBtn) photosBtn.onclick = () => { showPhotos = !showPhotos; haptic(); draw(); };
     $("sheet").querySelectorAll(".gallery img").forEach(img => img.onerror = () => img.remove());
@@ -521,13 +531,20 @@ function detailsHtml(p, det) {
   return `
     ${spec.length ? `<p class="label">Характеристики</p><dl class="spec">${spec.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}
     ${text ? `<p class="label">Описание с сайта</p><p class="desc" lang="ko">${esc(text)}</p>` : ""}
-    ${imgs.length ? `<p class="label">Фото и подробности с сайта</p>
+    ${imgs.length ? `<p class="label">Подробное описание с сайта</p>
       <button class="secondary" id="photosBtn" style="width:100%">${showPhotosLabel(imgs.length)}</button>
       ${sheetPhotos() ? `<div class="gallery">${imgs.map(u => `<img src="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`).join("")}</div>` : ""}` : ""}`;
 }
 // состояние «фото раскрыты» живёт внутри openProduct; эти две функции читают его через замыкание ниже
 let sheetPhotos = () => false;
-const showPhotosLabel = n => sheetPhotos() ? "Скрыть фото" : `Показать фото с описанием (${n})`;
+const showPhotosLabel = n => sheetPhotos() ? "Скрыть описание" : `Показать описание (${n} ${n % 10 === 1 && n % 100 !== 11 ? "картинка" : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "картинки" : "картинок"})`;
+// большое фото наверху: главное + дополнительные фото товара, листаются пальцем
+function bigPhotos(p, det) {
+  const list = [p.img, ...((det && det.ph) || [])].filter(Boolean);
+  if (!list.length) return "";
+  const imgs = list.map((u, i) => `<img src="${esc(u)}" alt="${i ? "" : esc(p.ru || p.t)}" ${i ? 'loading="lazy" referrerpolicy="no-referrer"' : `data-alt="${esc(p.img2)}"`}>`).join("");
+  return `<div class="strip" id="strip">${imgs}</div>${list.length > 1 ? `<div class="dots" id="dots">${list.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}`;
+}
 
 // ---------- Фильтры: чей мерч, цена, размер ----------
 const activeFilters = () => [hero && ["hero", hero], band && ["band", BANDS.find(b => b[0] === band)[1]], size && ["size", "Размер " + size]].filter(Boolean);
