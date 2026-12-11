@@ -5,6 +5,7 @@
  *  2) переводит его на русский (поле rd в prices.json, rt в details/<номер>.json);
  *  3) имена и группировки подставляет заранее из словаря ru.js — «Работяги», Чхонлян, «Большие шишки»…
  * Готовые переводы хранятся в tr_cache.json, поэтому каждый текст переводится один раз.
+ * Если для текста есть ручной перевод в desc_ru.json — берётся он, Google не нужен.
  * Если переводчик недоступен, остаётся корейский текст — магазин покажет его.
  */
 const fs = require("fs");
@@ -44,6 +45,8 @@ async function translate(text) {
 (async () => {
   const file = process.argv[2] || "prices.json";
   const data = JSON.parse(fs.readFileSync(file, "utf8"));
+  let manual = {};   // ручной перевод (desc_ru.json) — главнее машинного
+  try { manual = JSON.parse(fs.readFileSync("desc_ru.json", "utf8")); } catch {}
   let cache = {};
   try { cache = JSON.parse(fs.readFileSync(CACHE_FILE, "utf8")); } catch {}
 
@@ -61,8 +64,9 @@ async function translate(text) {
     }
   }
 
-  let done = 0, fresh = 0, fails = 0;
+  let done = 0, fresh = 0, fails = 0, hand = 0;
   for (const [text, put] of jobs) {
+    if (text in manual) { if (manual[text]) { put(manual[text]); done++; } hand++; continue; }
     const key = NAMES_V + text;
     let ru = cache[key];
     if (!ru && fails < 5 && fresh < 600) {
@@ -77,5 +81,5 @@ async function translate(text) {
   fs.writeFileSync(file, JSON.stringify(data));
   for (const k of Object.keys(cache)) if (!k.startsWith(NAMES_V)) delete cache[k];   // старые переводы со старыми именами больше не нужны
   fs.writeFileSync(CACHE_FILE, JSON.stringify(cache));
-  console.log(`Русские описания: ${done} из ${jobs.length} (новых переводов ${fresh})`);
+  console.log(`Русские описания: ${done} из ${jobs.length} (ручной перевод ${hand}, новых машинных ${fresh})`);
 })();
