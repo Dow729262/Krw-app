@@ -1,0 +1,38 @@
+name: Бот магазина
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_run:
+    workflows: ["Цены ARCHIVE.P"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shopbot
+
+jobs:
+  bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Достать состояние бота
+        uses: actions/cache/restore@v4
+        with:
+          path: bot_state.json
+          key: shopbot-${{ github.run_id }}
+          restore-keys: shopbot-
+      - name: Бот
+        run: python3 shop_bot.py
+        env:
+          BOT_TOKEN: ${{ secrets.SHOP_BOT_TOKEN }}
+      - name: Сохранить состояние бота
+        if: always() && hashFiles('bot_state.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: bot_state.json
+          key: shopbot-${{ github.run_id }}-${{ github.run_attempt }}
