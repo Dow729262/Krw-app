@@ -639,7 +639,7 @@ function renderProduct() {
     </div></div>
     <div class="specs">
       ${opts ? `<div><p class="spec-label">${looksLikeSizes ? "Размеры" : "Варианты"}${sold.size ? " (зачёркнутые распроданы)" : ""}</p><div class="opts">${opts}</div></div>` : ""}
-      ${p.desc ? `<div><p class="spec-label">Описание с сайта</p><p class="desc clamp" id="pdesc" lang="ko">${esc(p.desc)}</p>
+      ${p.desc ? `<div><p class="spec-label">Описание</p><p class="desc clamp" id="pdesc" lang="${p.descRu ? "ru" : "ko"}">${esc(p.desc)}</p>
         ${p.desc.length > 120 ? '<button type="button" class="more" id="pmore">Показать полностью</button>' : ""}</div>` : ""}
       <div class="small">По курсу «${esc(name)}» · <a href="${esc(p.url)}" target="_blank" rel="noopener">Открыть на сайте</a>${p.asOf ? `<br>Цена обновлена ${ago(p.asOf)}` : ""}</div>
     </div>`;
@@ -682,7 +682,7 @@ async function loadProduct() {
   const c = id && cat && cat.products && cat.products[id];
   if (c) {
     return show({ price: c.p, full: c.f || 0, title: c.r || c.t, ko: c.r ? c.t : "", image: c.i, thumb: c.th, soldOut: !!c.s, url: c.u || url,
-                  asOf: cat.updated, desc: c.d, options: c.o, optionLabels: c.ro, soldOptions: c.x });
+                  asOf: cat.updated, desc: c.rd || c.d, descRu: !!c.rd, options: c.o, optionLabels: c.ro, soldOptions: c.x });
   }
   // 2) товара в каталоге нет (совсем новый) — пробуем открыть страницу напрямую через посредников
   if (productCache[url]) show(productCache[url]);

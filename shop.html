@@ -146,6 +146,9 @@
   .secondary { padding: 13px; border-radius: 14px; background: var(--soft); font-weight: 600; }
   .linkish { color: var(--accent); font-weight: 600; text-decoration: none; }
   .desc { font-size: 14px; line-height: 1.5; margin: 0; white-space: pre-line; }
+  .orig { margin-top: 8px; font-size: 13px; color: var(--hint); }
+  .orig summary { cursor: pointer; padding: 4px 0; }
+  .orig .desc { font-size: 13px; margin-top: 4px; }
   .spec { display: grid; grid-template-columns: minmax(96px, 38%) 1fr; gap: 0; margin: 0; border-radius: 12px; overflow: hidden; background: var(--soft); }
   .spec dt, .spec dd { margin: 0; padding: 9px 12px; font-size: 14px; border-top: 1px solid var(--line); }
   .spec dt { color: var(--hint); }
@@ -174,6 +177,35 @@
     background: var(--text); color: var(--surface); padding: 10px 16px; border-radius: 12px; font-weight: 600; font-size: 14px;
     opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; white-space: nowrap; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- Плавность: кнопки проминаются при нажатии, всё появляется мягко ---------- */
+  html { -webkit-tap-highlight-color: transparent; }
+  button, .card, a.linkish, .orig summary { transition: transform .32s cubic-bezier(.3,1.6,.5,1), background-color .2s, color .2s, box-shadow .2s, opacity .2s; }
+  button:active:not(:disabled), .orig summary:active { transform: scale(.93); transition-duration: .08s; }
+  .card:active { transform: scale(.965); transition-duration: .1s; }
+  .primary:active:not(:disabled), .secondary:active, .cartbar:active, .more:active { transform: scale(.97); }
+  .qty button:active, .x:active { transform: scale(.82); }
+  .ph img, .big-ph img { opacity: 0; transition: opacity .35s ease; }
+  .ph img.ld, .big-ph img.ld { opacity: 1; }
+  .grid.enter .card { animation: cardIn .38s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(min(var(--i, 0), 11) * 28ms); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+  .cartbar.show { animation: barIn .4s cubic-bezier(.3,1.4,.5,1) both; }
+  @keyframes barIn { from { opacity: 0; transform: translateY(30px); } }
+  .cartbar.bump { animation: bump .45s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes bump { 40% { transform: scale(1.05); } }
+  .sheet { transition: transform .42s cubic-bezier(.22,1,.36,1); }
+  .scrim { transition: opacity .3s; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+  .sheet.dragging { transition: none; }
+  .dots i { transition: width .25s, background-color .25s; }
+  .dots i.on { width: 16px; border-radius: 3px; }
+  .toast { transition: opacity .25s, transform .4s cubic-bezier(.3,1.5,.5,1); }
+  .toggle input::after { transition: transform .3s cubic-bezier(.3,1.6,.5,1); }
+  .gallery img { animation: fadeIn .4s ease both; }
+  @keyframes fadeIn { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition-duration: 0s !important; }
+    .ph img, .big-ph img { opacity: 1; }
+  }
 </style>
 </head>
 <body>
@@ -311,8 +343,8 @@ async function loadCatalog() {
     const data = await r.json();
     updated = data.updated;
     items = Object.entries(data.products || {}).filter(([, p]) => !HIDDEN.test(p.t)).map(([id, p]) => ({
-      id, t: p.t, ru: toRu(p.t), p: p.p, f: p.f || 0, img: p.th || p.i, img2: p.th ? p.i : "", u: p.u,
-      sold: !!p.s, d: p.d || "", dt: !!p.dt, o: p.o || [], x: p.x || [], n: p.n || "", ...catOf(p.t),
+      id, t: p.t, ru: toRu(p.t), p: p.p, f: p.f || 0, img: p.th ? p.th + "?v=" + (p.tv || 1) : p.i, img2: p.th ? p.i : "", u: p.u,
+      sold: !!p.s, d: p.d || "", rd: p.rd || "", dt: !!p.dt, o: p.o || [], x: p.x || [], n: p.n || "", ...catOf(p.t),
       heroes: HEROES.filter(x => x[2].test(p.t + " " + (p.o || []).join(" "))).map(x => x[1]),
     }));
     items.forEach(p => { p.key = (p.t + " " + p.ru + " " + p.heroes.join(" ") + " " + (SUBNAME[p.sub] || "") + " " + p.o.join(" ") + " " + p.o.map(optRu).join(" ") + " " + p.id).toLowerCase(); });
@@ -387,12 +419,24 @@ function render(reset) {
     : `<div class="empty" style="grid-column:1/-1"><b>Ничего не нашлось</b>Попробуйте другое слово — можно по-русски или по-корейски, например «худи» или «후드».</div>`;
   $("more").hidden = shown.length >= list.length;
   $("more").textContent = `Показать ещё (${list.length - shown.length})`;
-  $("grid").querySelectorAll(".card").forEach(c => c.onclick = () => openProduct(c.dataset.id));
+  const g = $("grid");
+  g.classList.remove("enter");
+  if (reset) { void g.offsetWidth; g.classList.add("enter"); }   // карточки мягко появляются при смене раздела или поиска
+  g.querySelectorAll(".card").forEach((c, i) => { c.style.setProperty("--i", i); c.onclick = () => openProduct(c.dataset.id); });
+  g.querySelectorAll("img").forEach(fadeIn);
   $("grid").querySelectorAll("img").forEach(img => img.onerror = () => {
     if (img.dataset.alt) { img.src = img.dataset.alt; img.dataset.alt = ""; } else img.replaceWith(Object.assign(document.createElement("span"), { className: "noimg", textContent: "нет фото" }));
   });
 }
 $("more").onclick = () => { page++; render(); };
+// фото проявляются, когда загрузятся (уже виденные — сразу, без мигания)
+const seenImg = new Set();
+function fadeIn(img) {
+  const done = () => { img.classList.add("ld"); seenImg.add(img.src); };
+  if (seenImg.has(img.src) || (img.complete && img.naturalWidth)) done();
+  else img.addEventListener("load", done, { once: true });
+}
+document.addEventListener("touchstart", () => {}, { passive: true });   // включает эффект нажатия на iPhone
 let qT = 0;
 $("q").addEventListener("input", () => { $("qClear").hidden = !$("q").value; clearTimeout(qT); qT = setTimeout(() => render(true), 150); });
 $("qClear").onclick = () => { $("q").value = ""; $("qClear").hidden = true; render(true); $("q").focus(); };
@@ -425,6 +469,7 @@ function addToCart(id, opt, q) {
   const row = cart.find(c => c.id === id && c.o === opt);
   if (row) row.q += q; else cart.push({ id, o: opt, q });
   saveCart(); render(); haptic("medium"); toast("Добавлено в корзину");
+  const bar = $("cartbar"); bar.classList.remove("bump"); void bar.offsetWidth; bar.classList.add("bump");
 }
 
 // ---------- Нижние листы ----------
@@ -436,6 +481,7 @@ function openSheet(html, label, keepScroll) {
   sheetOpen = true; renderCartUI();
   $("sheetX").onclick = closeSheet;
   s.scrollTop = y;   // при выборе варианта карточка не прыгает наверх
+  s.querySelectorAll(".big-ph img").forEach(fadeIn);
   if (inTg) { tg.BackButton.show(); }
 }
 function closeSheet() {
@@ -444,13 +490,36 @@ function closeSheet() {
   if (inTg) tg.BackButton.hide();
 }
 $("scrim").onclick = closeSheet;
+// лист можно смахнуть вниз пальцем, когда он прокручен до верха
+(() => {
+  const s = $("sheet"), scrim = $("scrim");
+  let y0 = null, x0 = 0, dy = 0, drag = false;
+  s.addEventListener("touchstart", e => {
+    y0 = s.scrollTop <= 0 ? e.touches[0].clientY : null;   // сдвиг вбок (листание фото) лист не трогает
+    x0 = e.touches[0].clientX; dy = 0; drag = false;
+  }, { passive: true });
+  s.addEventListener("touchmove", e => {
+    if (y0 === null) return;
+    const t = e.touches[0]; dy = t.clientY - y0;
+    if (!drag) {
+      if (dy < 4 || Math.abs(t.clientX - x0) > dy) { if (dy < -4 || Math.abs(t.clientX - x0) > 8) y0 = null; return; }
+      drag = true; s.classList.add("dragging");
+    }
+    e.preventDefault();
+    const d = dy < 0 ? 0 : dy;
+    s.style.transform = `translateY(${d}px)`;
+    scrim.style.opacity = String(Math.max(0, 1 - d / 400));
+  }, { passive: false });
+  const end = () => {
+    if (!drag) { y0 = null; return; }
+    s.classList.remove("dragging"); s.style.transform = ""; scrim.style.opacity = "";
+    if (dy > 110) { haptic(); closeSheet(); }
+    y0 = null; drag = false;
+  };
+  s.addEventListener("touchend", end); s.addEventListener("touchcancel", end);
+})();
 if (inTg) tg.BackButton.onClick(closeSheet);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && sheetOpen) closeSheet(); });
-// смахнуть лист вниз, чтобы закрыть
-(() => { let y0 = null; const s = $("sheet");
-  s.addEventListener("touchstart", e => { y0 = s.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
-  s.addEventListener("touchend", e => { if (y0 !== null && e.changedTouches[0].clientY - y0 > 90) closeSheet(); y0 = null; }, { passive: true });
-})();
 
 function openProduct(id, keep) {
   const p = byId(id); if (!p) return;
@@ -517,20 +586,32 @@ const detCache = {};
 async function loadDetails(id) {
   if (detCache[id]) return detCache[id];
   try {
-    const r = await fetch(`details/${id}.json?h=${Math.floor(Date.now() / 36e5)}`, { signal: AbortSignal.timeout(12000) });
+    const r = await fetch(`details/${id}.json?v=${encodeURIComponent(updated || Math.floor(Date.now() / 36e5))}`, { signal: AbortSignal.timeout(12000) });
     detCache[id] = r.ok ? await r.json() : {};
   } catch { detCache[id] = {}; }
   return detCache[id];
+}
+// служебный текст страницы (кнопки, корзина) не показываем; строки про доставку — тоже
+const JUNK = /수량증가|장바구니|상품명|총 상품금액|\$옵션/;
+const SHIP = /배송|발송|택배|delivery|shipping|доставк|отправк/i;
+function cleanText(t) {
+  if (!t || JUNK.test(t)) return "";
+  const lines = t.split("\n"), kept = lines.filter(l => !SHIP.test(l));
+  const out = kept.join("\n").trim();
+  return out.length >= (kept.length < lines.length ? 40 : 15) ? out : "";   // от объявления о доставке остаются обрывки — их тоже прочь
 }
 function detailsHtml(p, det) {
   if (p.dt && !det) return `<p class="loading-line">Загружаю характеристики и описание…</p>`;
   det = det || {};
   const spec = (det.spec || []).map(([k, v]) => (typeof specRu === "function" ? specRu(k, v) : [k, v]));
-  const text = det.text || p.d;
+  const ko = cleanText(det.text) || cleanText(p.d);
+  const ru = cleanText(det.text) ? cleanText(det.rt) : cleanText(p.rd);   // русский перевод описания (делает робот)
+  const text = ru || ko;
   const imgs = det.img || [];
   return `
     ${spec.length ? `<p class="label">Характеристики</p><dl class="spec">${spec.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}
-    ${text ? `<p class="label">Описание с сайта</p><p class="desc" lang="ko">${esc(text)}</p>` : ""}
+    ${text ? `<p class="label">Описание</p><p class="desc" lang="${ru ? "ru" : "ko"}">${esc(text)}</p>` : ""}
+    ${ru && ko ? `<details class="orig"><summary>Оригинал на корейском</summary><p class="desc" lang="ko">${esc(ko)}</p></details>` : ""}
     ${imgs.length ? `<p class="label">Подробное описание с сайта</p>
       <button class="secondary" id="photosBtn" style="width:100%">${showPhotosLabel(imgs.length)}</button>
       ${sheetPhotos() ? `<div class="gallery">${imgs.map(u => `<img src="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`).join("")}</div>` : ""}` : ""}`;
@@ -540,9 +621,14 @@ let sheetPhotos = () => false;
 const showPhotosLabel = n => sheetPhotos() ? "Скрыть описание" : `Показать описание (${n} ${n % 10 === 1 && n % 100 !== 11 ? "картинка" : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "картинки" : "картинок"})`;
 // большое фото наверху: главное + дополнительные фото товара, листаются пальцем
 function bigPhotos(p, det) {
-  const list = [p.img, ...((det && det.ph) || [])].filter(Boolean);
+  // главное фото — оригинал с сайта в полном размере; пока он грузится, под ним видна миниатюра,
+  // а если сайт не отдал фото — остаётся миниатюра
+  const main = p.img2 || p.img;
+  const list = [main, ...((det && det.ph) || [])].filter(Boolean);
   if (!list.length) return "";
-  const imgs = list.map((u, i) => `<img src="${esc(u)}" alt="${i ? "" : esc(p.ru || p.t)}" ${i ? 'loading="lazy" referrerpolicy="no-referrer"' : `data-alt="${esc(p.img2)}"`}>`).join("");
+  const imgs = list.map((u, i) => i
+    ? `<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
+    : `<img src="${esc(u)}" alt="${esc(p.ru || p.t)}" referrerpolicy="no-referrer" data-alt="${p.img2 ? esc(p.img) : ""}"${p.img2 ? ` style="background:url('${esc(p.img)}') center/contain no-repeat"` : ""}>`).join("");
   return `<div class="strip" id="strip">${imgs}</div>${list.length > 1 ? `<div class="dots" id="dots">${list.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}`;
 }
 

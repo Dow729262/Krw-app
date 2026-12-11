@@ -44,19 +44,22 @@ def get(url: str) -> str:
     return get_bytes(url).decode("utf-8", "replace")
 
 
+THUMB_V = 2   # версия миниатюр: 2 — 640 px, чётко на экране телефона (раньше было 360 px)
+
+
 def thumbnail(pid: str, src: str, old: dict):
-    """Сохраняет фото товара 360 px в img/<номер>.webp; повторно не качает, если фото то же."""
+    """Сохраняет фото товара 640 px в img/<номер>.webp; повторно не качает, если фото и версия те же."""
     if not Image or not src:
         return None
     path = f"{IMG_DIR}/{pid}.webp"
-    if old.get("iu") == src and os.path.exists(path):
+    if old.get("iu") == src and old.get("tv") == THUMB_V and os.path.exists(path):
         return path
     try:
         im = Image.open(BytesIO(get_bytes(src)))
         im = im.convert("RGBA") if im.mode in ("P", "LA", "RGBA") else im.convert("RGB")
-        im.thumbnail((360, 360))
+        im.thumbnail((640, 640), Image.LANCZOS)
         os.makedirs(IMG_DIR, exist_ok=True)
-        im.save(path, "WEBP", quality=78, method=6)
+        im.save(path, "WEBP", quality=84, method=6)
         return path
     except Exception as e:  # noqa: BLE001
         print(f"фото {pid}: {e}")
@@ -200,6 +203,14 @@ def details(page: str) -> dict:
                 imgs.append(src)
         region = re.sub(r"<upsell-[^>]*>.*?</upsell-[^>]*>|<!--.*?-->", " ", region, flags=re.S)
         text = clean(region)
+        if re.search(r"수량증가|장바구니|총 상품금액", text):
+            text = ""   # это не описание, а служебный текст страницы
+        # строки про доставку не нужны
+        lines = text.split("\n")
+        kept = [l for l in lines if not re.search(r"배송|발송|택배|delivery|shipping", l, re.I)]
+        text = "\n".join(kept).strip()
+        if len(kept) < len(lines) and len(text) < 40:
+            text = ""   # от объявления о доставке остались одни обрывки
     if photos[1:]:
         det["ph"] = photos[1:8]
     if imgs:
@@ -328,7 +339,7 @@ def main() -> int:
             if item:
                 thumb = thumbnail(pid, item["i"], old.get(pid, {}))
                 if thumb:
-                    item["th"], item["iu"] = thumb, item["i"]
+                    item["th"], item["iu"], item["tv"] = thumb, item["i"], THUMB_V
                 # дата, когда товар впервые попал в каталог (для плашки «Новинка» в магазине);
                 # при самом первом полном обходе старые товары новинками не считаем
                 first_seen = old.get(pid, {}).get("n")
@@ -360,6 +371,9 @@ def main() -> int:
         if det and new != old_text:
             with open(path, "w", encoding="utf-8") as f:
                 f.write(new)
+            wrote += 1
+        elif not det and old_text:
+            os.remove(path)   # описания больше нет — старый файл (с мусором прошлых версий) убираем
             wrote += 1
         if det:
             item["dt"] = 1   # у товара есть файл с подробностями
