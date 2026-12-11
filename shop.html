@@ -294,6 +294,40 @@
     *, *::before, *::after { animation: none !important; transition-duration: 0s !important; }
     .ph img, .big-ph img { opacity: 1; }
   }
+
+  /* «Чей мерч» — ряд кружков с героями над каталогом */
+  .heroes { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; margin: 10px -12px 0; padding: 4px 12px 2px; scroll-padding-inline: 12px; }
+  .heroes::-webkit-scrollbar { display: none; }
+  .heroes[hidden] { display: none; }
+  .hero-av { flex: none; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 0; font-size: 11.5px; line-height: 1.15; text-align: center; color: var(--text); }
+  .hero-av i { position: relative; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; overflow: hidden;
+    font: 700 17px/1 var(--num); letter-spacing: .02em; font-style: normal; color: var(--brand-text);
+    background: color-mix(in srgb, var(--brand) 10%, var(--surface)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--brand) 50%, transparent);
+    transition: box-shadow .2s, background .2s, color .2s; }
+  .hero-av i img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .hero-av[aria-pressed="true"] i img { opacity: 1; }
+  .hero-av span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 64px; }
+  .hero-av b { font-weight: 500; color: var(--hint); font-size: 10.5px; }
+  .hero-av[aria-pressed="true"] i { background: var(--brand); color: var(--brand-ink); box-shadow: 0 0 0 2px var(--page), 0 0 0 4px var(--brand); }
+  .hero-av[aria-pressed="true"] span { font-weight: 600; }
+  .hero-av:active i { transform: scale(.9); }
+
+  /* карточка товара: кнопка «В корзину» всегда внизу */
+  .buy { grid-template-columns: auto 1fr; z-index: 2; }
+  .sheet:has(> .sheet-actions) { padding-bottom: 0; }
+  .sheet:has(> .sheet-actions) > .sheet-actions { bottom: 0; }
+  .buy.solo { grid-template-columns: 1fr; }
+  .buy .bell { width: 52px; padding: 0; font-size: 20px; }
+  /* «Ещё из подборки» */
+  .rel h3 { font-size: 15px; margin: 22px 0 10px; }
+  .rel-row { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px 4px; scroll-snap-type: x proximity; scroll-padding-inline: 16px; }
+  .rel-row::-webkit-scrollbar { display: none; }
+  .mini { flex: none; width: 128px; display: flex; flex-direction: column; gap: 4px; padding: 0; text-align: left; scroll-snap-align: start; }
+  .mini .ph { width: 128px; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: var(--soft); }
+  .mini .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .mini .nm { font-size: 12.5px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .mini .pr { font: 600 13px/1 var(--num); }
+  .mini.out { opacity: .55; }
 </style>
 </head>
 <body>
@@ -321,6 +355,7 @@
     </div>
     <div class="cats" id="cats" role="group" aria-label="Разделы"></div>
     <div class="cats subs" id="subs" role="group" aria-label="Подразделы" hidden></div>
+    <div class="heroes" id="heroRow" role="group" aria-label="Чей мерч" hidden></div>
     <div class="row2">
       <button type="button" class="filt" id="filtBtn" aria-haspopup="dialog">Фильтры</button>
       <select id="sort" aria-label="Сортировка: сначала">
@@ -425,6 +460,7 @@ const HEROES = [
   ["c", "Васко", /바스코/], ["c", "Широ Они", /시로오니/], ["c", "Сон Ёхан", /성요한|요한/], ["c", "Юк Сон Джи", /육성지/], ["c", "На Джэ Гён", /나재견/],
   ["c", "Ким Ки Мён", /김기명/], ["c", "Ким Ки Тхэ", /김기태/], ["c", "Со Сон Ын", /서성은/], ["c", "Хон Джэёль", /홍재열/], ["c", "Ли Джи Хун", /이지훈/],
   ["c", "Юджин", /유진/], ["c", "Ким Гап Рён", /김갑룡|갑룡/], ["c", "Чан Хён", /장현/], ["c", "Рюхэй", /류헤이/], ["c", "О Чан Су", /오창수/],
+  ["c", "Хан Син У", /한신우/], ["c", "Ан Хён Сон", /안현성/], ["c", "Джинрар", /진랑(?!파)/],
 ];
 
 // ---------- Цены: в вонах, в том же виде, что на сайте ARCHIVE.P (139,000원) ----------
@@ -657,7 +693,7 @@ function openSheet(html, label, keepScroll) {
   sheetOpen = true; renderCartUI();
   $("sheetX").onclick = closeSheet;
   s.scrollTop = y;   // при выборе варианта карточка не прыгает наверх
-  s.querySelectorAll(".big-ph img").forEach(fadeIn);
+  s.querySelectorAll(".big-ph img, .mini img").forEach(fadeIn);
   if (inTg) { tg.BackButton.show(); }
 }
 function closeSheet() {
@@ -724,12 +760,14 @@ function openProduct(id, keep) {
       ${p.o.length ? `<p class="label">${isSizes ? "Размер" : isHeroes ? "Персонаж" : "Вариант"}${p.o.length > 6 ? ` · ${p.o.length - sold.size} из ${p.o.length} в наличии` : ""}</p>
         <div class="opts">${p.o.map(o => `<button class="opt" data-o="${esc(o)}" aria-pressed="${o === opt}" ${sold.has(o) ? "disabled title='Распродано'" : ""} title="${esc(o)}">${esc(optRu(o))}</button>`).join("")}</div>` : ""}
       ${!p.sold ? `<p class="label">Количество</p><div class="qty"><button id="qm" aria-label="Меньше">−</button><output id="qv">${q}</output><button id="qp" aria-label="Больше">+</button></div>` : ""}
-      <div class="actions">
-        ${!p.sold ? `<button class="primary" id="add" ${p.o.length && !opt ? "disabled" : ""}>${p.o.length && !opt ? "Выберите " + optWord : "В корзину · " + won(priceOf(p, opt) * q)}</button>` : ""}
-        <button class="secondary" id="watch">🔔 ${p.sold ? "Сообщить, когда появится" : "Следить за ценой в боте"}</button>
-      </div>
       ${detailsHtml(p, det)}
-      <p class="meta-line"><a class="linkish" href="${esc(p.u)}" target="_blank" rel="noopener" id="site">Открыть на archivep.kr</a> · товар № ${p.id}</p>`,
+      ${relatedHtml(p)}
+      <p class="meta-line"><a class="linkish" href="${esc(p.u)}" target="_blank" rel="noopener" id="site">Открыть на archivep.kr</a> · товар № ${p.id}</p>
+      <div class="sheet-actions buy${p.sold ? " solo" : ""}">
+        ${p.sold ? `<button class="secondary" id="watch">🔔 Сообщить, когда появится</button>`
+          : `<button class="secondary bell" id="watch" aria-label="Следить за ценой в боте" title="Следить за ценой в боте">🔔</button>
+        <button class="primary" id="add" ${p.o.length && !opt ? "disabled" : ""}>${p.o.length && !opt ? "Выберите " + optWord : "В корзину · " + won(priceOf(p, opt) * q)}</button>`}
+      </div>`,
       p.ru || p.t, redraw);
     redraw = true;
     $("sheet").dataset.opt = opt;
@@ -755,6 +793,8 @@ function openProduct(id, keep) {
     if ($("qm")) { $("qm").onclick = () => { if (q > 1) { q--; draw(); } }; $("qp").onclick = () => { if (q < 20) { q++; draw(); } }; }
     if ($("add")) $("add").onclick = () => { addToCart(p.id, opt, q); closeSheet(); };
     $("watch").onclick = () => follow(p);
+    $("sheet").querySelectorAll(".mini").forEach(m => m.onclick = () => { haptic(); openProduct(m.dataset.id); });
+    $("sheet").querySelectorAll(".mini img").forEach(img => img.onerror = () => img.remove());
     $("site").onclick = e => { if (inTg) { e.preventDefault(); tg.openLink(p.u); } };
   };
   draw();
@@ -783,6 +823,25 @@ function cleanText(t) {
   const lines = t.split("\n"), kept = lines.filter(l => !SHIP.test(l));
   const out = kept.join("\n").trim();
   return out.length >= (kept.length < lines.length ? 40 : 15) ? out : "";   // от объявления о доставке остаются обрывки — их тоже прочь
+}
+
+// «Ещё из подборки»: сначала подборка с баннера, где есть этот товар, потом тот же герой, потом тот же подраздел
+function relatedHtml(p) {
+  const pick = ids => ids.filter(id => id !== p.id).map(byId).filter(Boolean);
+  let title = "", list = [];
+  const own = BANNERS.filter(b => b.cat && (cats[b.cat] || []).map(String).includes(p.id))
+    .sort((a, b) => cats[a.cat].length - cats[b.cat].length);
+  for (const b of own) { list = pick(cats[b.cat].map(String)); if (list.length >= 2) { title = `Ещё из подборки «${b.name}»`; break; } }
+  if (list.length < 2) {
+    const h = p.heroes.find(x => HEROES.some(y => y[0] === "c" && y[1] === x)) || p.heroes[0];
+    if (h) { list = items.filter(x => x.id !== p.id && x.heroes.includes(h)); title = `Ещё: ${h}`; }
+  }
+  if (list.length < 2) { list = items.filter(x => x.id !== p.id && x.sub && x.sub === p.sub); title = "Похожие товары"; }
+  if (list.length < 2) return "";
+  list = list.sort((a, b) => a.sold - b.sold).slice(0, 12);
+  return `<div class="rel"><h3>${esc(title)}</h3><div class="rel-row">${list.map(x => `<button class="mini${x.sold ? " out" : ""}" data-id="${x.id}">
+    <span class="ph">${x.img ? `<img src="${esc(x.img)}" alt="" loading="lazy" decoding="async">` : ""}</span>
+    <span class="nm">${esc(x.ru || x.t)}</span><span class="pr">${x.sold ? "Распродано" : won(x.p)}</span></button>`).join("")}</div></div>`;
 }
 function detailsHtml(p, det) {
   if (p.dt && !det) return `<p class="loading-line">Загружаю характеристики и описание…</p>`;
@@ -819,9 +878,36 @@ function bigPhotos(p, det) {
 
 // ---------- Фильтры: чей мерч, цена, размер ----------
 const activeFilters = () => [bn && ["bn", bn.name], hero && ["hero", hero], band && ["band", BANDS.find(b => b[0] === band)[1]], size && ["size", "Размер " + size]].filter(Boolean);
+
+// ---------- «Чей мерч»: кружки с персонажами над каталогом ----------
+// Своя картинка для кружка: положите её в главную папку и впишите сюда, например "Пак Чон Гон": "av_jonggun.jpg"
+const AVATARS = {
+  "Пак Чон Гон": "av_jonggun.jpg", "Ли Джи Хун": "av_jihoon.jpg", "Пак Хён Сок": "av_hyungseok.jpg", "Ким Ки Мён": "av_gimyung.jpg",
+  "Юк Сон Джи": "av_seongji.jpg", "На Джэ Гён": "av_jaegyeon.jpg", "Ли Джин Сон": "av_jinsung.jpg", "Хон Джэёль": "av_jaeyeol.jpg",
+  "Хан Син У": "av_shinwoo.jpg", "Ким Гап Рён": "av_gapryong.jpg", "Ким Джун Гу": "av_junggu.jpg", "Чан Хён": "av_janghyun.jpg",
+  "О Чан Су": "av_changsu.jpg", "Джинрар": "av_jinrang.jpg", "Ан Хён Сон": "av_hyunseong.jpg", "Рюхэй": "av_ryuhei.jpg",
+};
+const heroShort = n => { const w = n.split(" "); return w.length === 3 ? w.slice(1).join(" ") : n; };
+const heroInit = n => { const w = n.split(" "); return (w.length === 3 ? w.slice(1) : w).map(x => x[0]).join("").slice(0, 2); };
+function renderHeroRow() {
+  const row = $("heroRow");
+  const base = bn ? [] : items.filter(p => (sec === "all" || (sec === "new" ? isNew(p) : p.sec === sec)) && (sub === "all" || p.sub === sub));
+  const cnt = {}; base.forEach(p => p.heroes.forEach(x => cnt[x] = (cnt[x] || 0) + 1));
+  const list = HEROES.filter(x => x[0] === "c" && (cnt[x[1]] >= 3 || x[1] === hero)).sort((a, b) => (!!AVATARS[b[1]] - !!AVATARS[a[1]]) || (cnt[b[1]] || 0) - (cnt[a[1]] || 0)).slice(0, 20);
+  row.hidden = list.length < 3;
+  if (row.hidden) { row.innerHTML = ""; return; }
+  row.innerHTML = list.map(([, n]) => `<button class="hero-av" data-h="${esc(n)}" aria-pressed="${hero === n}" aria-label="${esc(n)}, товаров: ${cnt[n] || 0}">
+    <i aria-hidden="true">${esc(heroInit(n))}${AVATARS[n] ? `<img src="${esc(AVATARS[n])}" alt="" loading="lazy" onerror="this.remove()">` : ""}</i><span>${esc(heroShort(n))}</span></button>`).join("");
+  row.querySelectorAll(".hero-av").forEach(b => b.onclick = () => {
+    hero = hero === b.dataset.h ? "" : b.dataset.h; haptic();
+    renderFilterTags(); render(true);
+    b.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+  });
+}
 function renderFilterTags() {
   const act = activeFilters();
   $("filtBtn").innerHTML = "Фильтры" + (act.length ? ` <b>${act.length}</b>` : "");
+  renderHeroRow();
   $("filtTags").innerHTML = act.map(([k, v]) => `<button data-k="${k}"${k === "bn" ? ' class="bn-tag"' : ""} aria-label="Убрать фильтр ${esc(v)}">${esc(v)} ×</button>`).join("");
   $("filtTags").querySelectorAll("button").forEach(b => b.onclick = () => {
     if (b.dataset.k === "bn") { closeBanner(); return; }
