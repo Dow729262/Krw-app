@@ -217,18 +217,53 @@
   .bg-btn[aria-pressed="false"] img { opacity: .35; filter: grayscale(1); }
 
   /* логотип «컬트 Shop» — красится в цвет текста темы, поэтому виден и в тёмной, и в светлой теме */
-  .logo { flex: none; width: clamp(70px, 22vw, 96px); aspect-ratio: 760 / 358; background: var(--text);
-    -webkit-mask: url(logo.png) center / contain no-repeat; mask: url(logo.png) center / contain no-repeat; opacity: .92; }
+  .logo { flex: none; width: clamp(70px, 22vw, 96px); height: auto; display: block; opacity: .92; }
+  /* логотип белый; в светлой теме переворачиваем в тёмный, чтобы был виден */
+  @media (prefers-color-scheme: light) { :root:not([data-tg]) .logo { filter: invert(1); } }
+  :root[data-tg]:not([data-dark]) .logo { filter: invert(1); }
+
+  /* ---------- Фирменный цвет: золото эмблемы 山崎 вместо стандартного синего ---------- */
+  :root { --brand: #d9a514; --brand-ink: #1b1505; --brand-text: #946500; }
+  @media (prefers-color-scheme: dark) { :root:not([data-tg]) { --brand: #f2c64a; --brand-text: #f2c64a; } }
+  :root[data-dark] { --brand: #f2c64a; --brand-text: #f2c64a; }
+  .cat[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); }
+  .subs .cat[aria-pressed="true"] { background: color-mix(in srgb, var(--brand) 16%, transparent); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--brand); }
+  .row2 select { color: var(--brand-text); }
+  .toggle input:checked { background: var(--brand); }
+  .primary { background: var(--brand); color: var(--brand-ink); }
+  .in-cart { background: var(--brand); color: var(--brand-ink); }
+  .badge.new { background: var(--brand); color: var(--brand-ink); }
+  .fchip[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); }
+  .filt b { background: var(--brand); color: var(--brand-ink); }
+
+  /* «+» на карточке */
+  .quick { position: absolute; right: 8px; bottom: 8px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--brand); color: var(--brand-ink); font-size: 22px; font-weight: 600; line-height: 1; box-shadow: 0 2px 8px rgba(0,0,0,.25);
+    transition: transform .3s cubic-bezier(.3,1.6,.5,1); }
+  .quick:active { transform: scale(.82); }
+  /* «скелеты» карточек, пока грузится каталог */
+  .card.skel { pointer-events: none; }
+  .card.skel .ph, .card.skel i { background: linear-gradient(100deg, var(--soft) 30%, color-mix(in srgb, var(--hint) 22%, transparent) 50%, var(--soft) 70%) 0 0 / 300% 100%; animation: shimmer 1.3s linear infinite; }
+  .card.skel .ph { aspect-ratio: 1; }
+  .card.skel .body { display: grid; gap: 8px; }
+  .card.skel i { display: block; height: 12px; border-radius: 6px; }
+  .card.skel i:nth-child(1) { width: 85%; } .card.skel i:nth-child(2) { width: 55%; } .card.skel i:nth-child(3) { width: 40%; height: 16px; }
+  @keyframes shimmer { to { background-position: -150% 0; } }
+  /* корейское название — тише, распроданное — приглушено */
+  .card .ko { font-size: 11px; opacity: .75; }
+  .card.out { opacity: .78; }
 
   /* ---------- Баннеры-подборки, как на главной сайта ---------- */
   .banners { margin: 0 -12px 6px; }
-  .bn-strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; gap: 10px; padding: 0 12px; scroll-padding: 0 12px; }
+  .bn-strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; gap: 8px; padding: 0 calc((100% - var(--bw)) / 2); --bw: min(78vw, 46vh, 520px); }
   .bn-strip::-webkit-scrollbar { display: none; }
-  .bn { flex: 0 0 100%; scroll-snap-align: start; border-radius: 18px; overflow: hidden; background: var(--soft); aspect-ratio: 3 / 4; max-height: 70vh; padding: 0; display: block; }
+  .bn { flex: 0 0 var(--bw); scroll-snap-align: center; border-radius: 18px; overflow: hidden; background: var(--soft); aspect-ratio: 3 / 4; padding: 0; display: block;
+    transition: transform .35s cubic-bezier(.2,.8,.2,1), opacity .35s; transform: scale(.94); opacity: .6; }
+  .bn.cur { transform: none; opacity: 1; }
   .bn img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .bn-dots { display: flex; justify-content: center; gap: 6px; padding: 10px 0 2px; }
   .bn-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--hint); opacity: .45; transition: width .25s, opacity .25s; }
-  .bn-dots i.on { width: 18px; opacity: 1; background: var(--text); }
+  .bn-dots i.on { width: 18px; opacity: 1; background: var(--brand); }
   .filt-tags button.bn-tag { background: var(--accent, var(--text)); color: var(--bg); }
 
   /* ---------- Плавность: кнопки проминаются при нажатии, всё появляется мягко ---------- */
@@ -268,7 +303,7 @@
     <h1 class="brand">ARCHIVE.P<small id="sub">Загружаю каталог…</small></h1>
     <div class="top-r">
       <button type="button" class="bg-btn" id="bgBtn" aria-pressed="true" aria-label="Фон с эмблемой 山崎"><img src="yamazaki.webp" alt=""></button>
-      <span class="logo" role="img" aria-label="컬트 Shop"></span>
+      <img class="logo" src="logo.png?v=2" alt="컬트 Shop" decoding="async">
     </div>
 
   </header>
@@ -288,11 +323,11 @@
     <div class="cats subs" id="subs" role="group" aria-label="Подразделы" hidden></div>
     <div class="row2">
       <button type="button" class="filt" id="filtBtn" aria-haspopup="dialog">Фильтры</button>
-      <select id="sort" aria-label="Сортировка">
-        <option value="new">Сначала новые</option>
-        <option value="cheap">Сначала дешёвые</option>
-        <option value="exp">Сначала дорогие</option>
-        <option value="name">По названию</option>
+      <select id="sort" aria-label="Сортировка: сначала">
+        <option value="new">Новые</option>
+        <option value="cheap">Дешевле</option>
+        <option value="exp">Дороже</option>
+        <option value="name">По алфавиту</option>
       </select>
       <label class="toggle"><input type="checkbox" id="inStock"> В наличии</label>
     </div>
@@ -300,7 +335,7 @@
 
   <div class="filt-tags" id="filtTags"></div>
   <p class="found" id="found" aria-live="polite"></p>
-  <div class="grid" id="grid"></div>
+  <div class="grid" id="grid"><div class="card skel"><div class="ph"></div><div class="body"><i></i><i></i><i></i></div></div><div class="card skel"><div class="ph"></div><div class="body"><i></i><i></i><i></i></div></div><div class="card skel"><div class="ph"></div><div class="body"><i></i><i></i><i></i></div></div><div class="card skel"><div class="ph"></div><div class="body"><i></i><i></i><i></i></div></div><div class="card skel"><div class="ph"></div><div class="body"><i></i><i></i><i></i></div></div><div class="card skel"><div class="ph"></div><div class="body"><i></i><i></i><i></i></div></div></div>
   <button class="more" id="more" hidden>Показать ещё</button>
 </main>
 
@@ -501,7 +536,8 @@ function card(p) {
   return `<button class="card${p.sold ? " out" : ""}" data-id="${p.id}">
     <div class="ph">${p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy" decoding="async" data-alt="${esc(p.img2)}">` : '<span class="noimg">нет фото</span>'}
       <div class="badges">${isNew(p) ? '<span class="badge new">Новинка</span>' : ""}${off ? `<span class="badge sale">−${off}%</span>` : ""}${p.sold ? '<span class="badge out">Распродано</span>' : ""}</div>
-      ${inCart ? `<span class="in-cart" aria-label="В корзине: ${inCart}">${inCart}</span>` : ""}</div>
+      ${inCart ? `<span class="in-cart" aria-label="В корзине: ${inCart}">${inCart}</span>` : ""}
+      ${p.sold ? "" : `<span class="quick" role="button" tabindex="0" data-q="${p.id}" aria-label="${p.o.length ? "Выбрать вариант" : "В корзину"}">+</span>`}</div>
     <div class="body"><span class="ru">${esc(p.ru || p.t)}</span>${p.ru ? `<span class="ko" lang="ko">${esc(p.t)}</span>` : ""}
       <span class="rub">${won(p.p)}</span>${p.f ? `<span class="krw"><s>${won(p.f)}</s></span>` : ""}</div></button>`;
 }
@@ -518,6 +554,11 @@ function render(reset) {
   g.classList.remove("enter");
   if (reset) { void g.offsetWidth; g.classList.add("enter"); }   // карточки мягко появляются при смене раздела или поиска
   g.querySelectorAll(".card").forEach((c, i) => { c.style.setProperty("--i", i); c.onclick = () => openProduct(c.dataset.id); });
+  g.querySelectorAll(".quick").forEach(q => q.onclick = e => {   // «+» на карточке: сразу в корзину, а если есть варианты — открыть выбор
+    e.stopPropagation();
+    const p = items.find(x => x.id === q.dataset.q); if (!p) return;
+    if (p.o.length) openProduct(p.id); else addToCart(p.id, "", 1);
+  });
   g.querySelectorAll("img").forEach(fadeIn);
   $("grid").querySelectorAll("img").forEach(img => img.onerror = () => {
     if (img.dataset.alt) { img.src = img.dataset.alt; img.dataset.alt = ""; } else img.replaceWith(Object.assign(document.createElement("span"), { className: "noimg", textContent: "нет фото" }));
@@ -542,17 +583,19 @@ function renderBanners() {
     el.querySelector("img").onerror = () => { el.remove(); dots(); };   // картинки ещё нет — баннер прячем
     el.onclick = () => { haptic(); if (b.product) openProduct(b.product); else openBanner(b); };
   });
+  const step = () => { const c = strip.children; return c.length > 1 ? c[1].offsetLeft - c[0].offsetLeft : strip.clientWidth; };
+  const mark = () => [...strip.children].forEach((el, k) => el.classList.toggle("cur", k === bnIdx));
   strip.onscroll = () => {
-    const i = Math.round(strip.scrollLeft / (strip.clientWidth - 14));
-    if (i !== bnIdx) { bnIdx = i; $("bnDots").querySelectorAll("i").forEach((d, k) => d.classList.toggle("on", k === i)); }
+    const i = Math.max(0, Math.min(strip.children.length - 1, Math.round(strip.scrollLeft / step())));
+    if (i !== bnIdx) { bnIdx = i; mark(); $("bnDots").querySelectorAll("i").forEach((d, k) => d.classList.toggle("on", k === i)); haptic("light"); }
   };
   const next = () => {
     const n = strip.children.length; if (n < 2 || $("banners").hidden || document.hidden) return;
-    const i = (bnIdx + 1) % n; strip.scrollTo({ left: strip.children[i].offsetLeft - 12, behavior: "smooth" });
+    strip.scrollTo({ left: ((bnIdx + 1) % n) * step(), behavior: "smooth" });
   };
   clearInterval(bnTimer); bnTimer = setInterval(next, 5000);
   strip.addEventListener("touchstart", () => { clearInterval(bnTimer); bnTimer = setInterval(next, 8000); }, { passive: true });   // листают сами — не мешаем
-  dots();
+  dots(); mark();
   window.bnDots = dots;
 }
 function syncBanners() { if (window.bnDots) window.bnDots(); }
