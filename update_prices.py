@@ -314,7 +314,7 @@ def category_ids(cate: int, kind: str) -> list:
         html = get(f"{BASE}/product/{kind}.html?cate_no={cate}&page={page}")
         found = re.findall(r"/product/[^\"'\s<>]*?/(\d+)/category/%d/" % cate, html)
         found += re.findall(r"product_no=(\d+)[^\"'<>]*?cate_no=%d\b" % cate, html)
-        new = [i for i in found if i not in seen]
+        new = [i for i in dict.fromkeys(found) if i not in seen]   # на странице ссылка на товар бывает дважды
         if not new:
             break
         for i in new:
