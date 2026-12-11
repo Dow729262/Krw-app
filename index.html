@@ -627,11 +627,12 @@ function renderProduct() {
          onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else{this.parentNode.textContent='нет фото'}"></div>`
     : "";
   const sold = new Set(p.soldOptions || []);
-  const opts = (p.options || []).map(o => `<span class="opt${sold.has(o) ? " sold" : ""}" ${sold.has(o) ? 'title="Распродано"' : ""}>${esc(o)}</span>`).join("");
+  const label = (o, i) => (p.optionLabels && p.optionLabels[i]) || o;   // русские варианты от ru.js, если есть
+  const opts = (p.options || []).map((o, i) => `<span class="opt${sold.has(o) ? " sold" : ""}" ${sold.has(o) ? 'title="Распродано"' : ""}>${esc(label(o, i))}</span>`).join("");
   const looksLikeSizes = (p.options || []).every(o => /^(XXS|XS|S|M|L|XL|XXL|XXXL|[0-9]{2,3}|FREE|F|ONE ?SIZE|\d?XL)$/i.test(o));
   $("product").innerHTML = `<div class="product">${photo}
     <div style="min-width:0;flex:1">
-      <p class="product-name">${esc(p.title)}</p>
+      <p class="product-name">${esc(p.title)}</p>${p.ko ? `<p class="small" lang="ko" style="margin:2px 0 0">${esc(p.ko)}</p>` : ""}
       <div class="price">${r ? fmt(p.price * r) + " ₽" : "…"}</div>
       <div class="small num">${fmt(p.price, 0)} ₩${p.full ? ` <s>${fmt(p.full, 0)} ₩</s>` : ""}</div>
       ${p.soldOut ? '<span class="tag">Распродано</span>' : p.full ? `<span class="tag" style="background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)">Скидка ${Math.round((1 - p.price / p.full) * 100)}%</span>` : ""}
@@ -680,8 +681,8 @@ async function loadProduct() {
   const id = productId(url), cat = await loadCatalog();
   const c = id && cat && cat.products && cat.products[id];
   if (c) {
-    return show({ price: c.p, full: c.f || 0, title: c.t, image: c.i, thumb: c.th, soldOut: !!c.s, url: c.u || url, asOf: cat.updated,
-                  desc: c.d, options: c.o, soldOptions: c.x });
+    return show({ price: c.p, full: c.f || 0, title: c.r || c.t, ko: c.r ? c.t : "", image: c.i, thumb: c.th, soldOut: !!c.s, url: c.u || url,
+                  asOf: cat.updated, desc: c.d, options: c.o, optionLabels: c.ro, soldOptions: c.x });
   }
   // 2) товара в каталоге нет (совсем новый) — пробуем открыть страницу напрямую через посредников
   if (productCache[url]) show(productCache[url]);
