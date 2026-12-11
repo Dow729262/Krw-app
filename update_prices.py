@@ -142,7 +142,13 @@ def parse(page: str, url: str):
 
 
 def is_sold_out(page: str) -> bool:
-    """Распродан ли товар: ищем видимую кнопку/значок «SOLD OUT» (у скрытых в class есть displaynone)."""
+    """Распродан ли товар. Магазин на Cafe24 сам пишет это в данных страницы:
+    is_soldout_icon = 'T' или остаток stock_number = 0; плюс видимая кнопка «SOLD OUT» (у скрытой в class есть displaynone)."""
+    if re.search(r"is_soldout_icon\s*=\s*'T'", page):
+        return True
+    m = re.search(r"var stock_number\s*=\s*'(\d+)'", page)
+    if m and m.group(1) == "0" and re.search(r'"use_stock\\?":\s*true', page) and re.search(r'use_soldout\\?":\\?"T', page):
+        return True
     for cls in re.findall(r'class\s*=\s*"([^"]*)"', page):
         c = cls.lower()
         if ("soldout" in c or "sold_out" in c or "sold-out" in c) and "displaynone" not in c and "icon" not in c:
