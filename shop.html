@@ -525,7 +525,8 @@ async function loadCatalog() {
   }
 }
 
-let sec = store.get("shop-sec") || "all", sub = "all", hero = "", band = "", size = "", page = 1;
+let sec = "all",   // магазин всегда открывается на «Все» — с баннерами
+    sub = "all", hero = "", band = "", size = "", page = 1;
 const BANDS = [["b1", "до 10,000원", 0, 10000], ["b2", "10–30,000원", 10000, 30000], ["b3", "30–70,000원", 30000, 70000], ["b4", "от 70,000원", 70000, 1e12]];
 const SIZES = ["XS", "S", "M", "L", "XL", "XXL", "FREE"];
 const hasSize = (p, s) => p.o.some(o => o.toUpperCase() === s && !p.x.includes(o));
