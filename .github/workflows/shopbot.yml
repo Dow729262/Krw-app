@@ -30,6 +30,7 @@ jobs:
         run: python3 shop_bot.py
         env:
           BOT_TOKEN: ${{ secrets.SHOP_BOT_TOKEN }}
+          ADMIN_ID: ${{ secrets.SHOP_ADMIN_ID }}
       - name: Сохранить состояние бота
         if: always() && hashFiles('bot_state.json') != ''
         uses: actions/cache/save@v4
