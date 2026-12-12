@@ -349,6 +349,9 @@
   .field textarea { width: 100%; min-height: 76px; resize: vertical; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); padding: 12px 14px; font: inherit; font-size: 16px; line-height: 1.35; }
   .field textarea:focus { outline: none; border-color: var(--brand); }
   .field .hint { font-size: 13px; margin: 0; }
+  .done { display: grid; justify-items: center; padding: 18px 0 6px; }
+  .done-ic { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 32px; font-weight: 700; background: var(--brand); color: var(--brand-ink); animation: pop .35s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
   @keyframes fieldIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .field { animation: none; } }
 </style>
@@ -431,7 +434,7 @@ async function getJSON(url) {
 }
 
 // Бот для слежки: берётся из адреса страницы (?bot=ИмяБота), который задаётся в @BotFather
-const BOT = (new URLSearchParams(location.search).get("bot") || store.get("shop-bot") || "").replace(/^@/, "");
+const BOT = (new URLSearchParams(location.search).get("bot") || store.get("shop-bot") || "Ptjshop_bot").replace(/^@/, "");
 if (BOT) store.set("shop-bot", BOT);
 
 // Переводы названий и вариантов — в общем файле ru.js (toRu, optRu, optExtra, OPT_WORDS).
@@ -1000,7 +1003,9 @@ function openCart() {
 }
 
 // ---------- Оформление заказа ----------
-// Заказ уходит в бот магазина (tg.sendData): бот даёт ему номер и пересылает продавцу.
+// Сервер заказов (Google Apps Script, файл Code.gs): адрес веб-приложения после Deploy.
+// Магазин шлёт туда заказ с подписью Telegram — работает, откуда бы магазин ни открыли.
+const ORDER_API = "https://script.google.com/macros/s/AKfycby1ZmYG233hDjnhtztfJVYj6YsqkQxV2pZxF4Uxerrxdt10tF9xqJ-c_j8c3x1kOAAKvQ/exec";
 const SHIP_WAYS = [
   ["ozon", "Ozon", "Адрес пункта выдачи Ozon"],
   ["post", "Почта России", "Индекс, город, улица, дом, квартира"],
@@ -1047,9 +1052,33 @@ function openCheckout() {
   });
   const a = $("addr");
   if (a) a.oninput = () => { order.addr = a.value; saveOrder(); sync(); };
-  sendBtn.onclick = () => {
+  sendBtn.onclick = async () => {
+    const payload = { i: cart.map(c => [c.id, c.o || "", c.q]), s: order.ship, a: order.addr.trim().slice(0, 600) };
+    if (ORDER_API && inTg && tg.initData) {
+      sendBtn.disabled = true; sendBtn.textContent = "Отправляем…";
+      try {
+        const r = await fetch(ORDER_API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ initData: tg.initData, ...payload }), signal: AbortSignal.timeout(30000) });
+        const res = await r.json();
+        if (!res.ok) throw new Error(res.error || "Не получилось");
+        cart = []; saveCart(); render(); haptic("heavy");
+        try { tg.HapticFeedback.notificationOccurred("success"); } catch {}
+        openSheet(`
+          <div class="done">
+            <div class="done-ic" aria-hidden="true">✓</div>
+            <p class="p-ru" style="margin:10px 0 4px;text-align:center">Заказ №${esc(res.code)} принят</p>
+            <p class="hint" style="text-align:center;font-size:15px;line-height:1.45">Подтверждение уже в чате с ботом. Продавец напишет вам туда же.</p>
+          </div>
+          <div class="sheet-actions" style="grid-template-columns:1fr"><button class="primary" id="doneOk">Готово</button></div>`, "Заказ принят");
+        $("doneOk").onclick = () => closeSheet();
+      } catch (e) {
+        sendBtn.disabled = false; sendBtn.textContent = "Отправить заказ";
+        toast(e.name === "TimeoutError" ? "Нет ответа от сервера, попробуйте ещё раз" : (e.message || "Не получилось отправить заказ"));
+      }
+      return;
+    }
     if (canSendOrder) {
-      const data = JSON.stringify({ v: 1, i: cart.map(c => [c.id, c.o || "", c.q]), s: order.ship, a: order.addr.trim().slice(0, 600) });
+      const data = JSON.stringify({ v: 1, ...payload });
       if (new Blob([data]).size > 4096) { toast("Слишком большой заказ — разделите его на два"); return; }
       haptic("heavy");
       cart = []; saveCart();
