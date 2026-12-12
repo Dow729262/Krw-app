@@ -354,6 +354,27 @@
   @keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
   @keyframes fieldIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .field { animation: none; } }
+
+  /* мои заказы */
+  .cart-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .skel-row { height: 120px; border-radius: 16px; margin-top: 10px; background: linear-gradient(90deg, var(--soft) 30%, transparent 50%, var(--soft) 70%); background-size: 300% 100%; animation: shimmer 1.3s infinite linear; }
+  .my-o { background: var(--soft); border-radius: 16px; padding: 14px; margin-top: 10px; }
+  .my-o.cancel { opacity: .7; }
+  .my-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .my-top b { font-family: var(--num); font-size: 15px; }
+  .my-st { margin-top: 6px; font-weight: 600; }
+  .my-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; list-style: none; margin: 10px 0 0; padding: 0; }
+  .my-steps li { height: 6px; border-radius: 3px; background: var(--line); }
+  .my-steps li.on { background: var(--brand); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .my-note { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--surface); font-size: 14px; }
+  .my-track { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; font-size: 14px; }
+  .copy-btn { flex: none; padding: 6px 10px; border-radius: 10px; background: var(--surface); font-size: 13px; font-weight: 600; }
+  .my-items { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; font-size: 14px; }
+  .my-items li { display: flex; justify-content: space-between; gap: 10px; }
+  .my-items b, .my-sum b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .my-sum { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+  .my-sum b { font-family: var(--num); }
 </style>
 </head>
 <body>
@@ -982,9 +1003,14 @@ function openCart() {
   sheetProduct = null;
   const rows = cart.map((c, i) => ({ c, i, p: byId(c.id) })).filter(r => r.p);
   const { krw, n } = cartTotals();
-  if (!rows.length) { openSheet(`<p class="p-ru">Корзина пуста</p><p class="hint">Откройте товар и нажмите «В корзину».</p>`, "Корзина"); return; }
+  if (!rows.length) {
+    openSheet(`<p class="p-ru">Корзина пуста</p><p class="hint">Откройте товар и нажмите «В корзину».</p>
+      ${canMy() ? '<div class="actions"><button class="secondary" id="myOrdersBtn">📦 Мои заказы</button></div>' : ""}`, "Корзина");
+    if ($("myOrdersBtn")) $("myOrdersBtn").onclick = () => { haptic(); openMyOrders(); };
+    return;
+  }
   openSheet(`
-    <p class="p-ru" style="margin-top:4px">Корзина</p>
+    <div class="cart-head"><p class="p-ru" style="margin:4px 0 0">Корзина</p>${canMy() ? '<button class="back" id="myOrdersBtn">Мои заказы ›</button>' : ""}</div>
     ${rows.map(({ c, i, p }) => `<div class="cart-row">
       ${p.img ? `<img src="${esc(p.img)}" alt="">` : '<span class="noimg"></span>'}
       <div><div class="t">${esc(p.ru || p.t)}</div><div class="s">${c.o ? esc(optRu(c.o)) + " · " : ""}${won(priceOf(p, c.o))} за шт.${p.sold ? " · <span style='color:var(--red)'>распродано</span>" : ""}</div></div>
@@ -1000,12 +1026,57 @@ function openCart() {
   });
   $("clear").onclick = () => { cart = []; saveCart(); render(); closeSheet(); toast("Корзина очищена"); };
   $("checkout").onclick = () => { haptic(); openCheckout(); };
+  if ($("myOrdersBtn")) $("myOrdersBtn").onclick = () => { haptic(); openMyOrders(); };
+}
+
+
+// ---------- Мои заказы: статусы с сервера заказов ----------
+const canMy = () => !!(ORDER_API && inTg && tg.initData);   // ORDER_API объявлен ниже — поэтому функция
+const MY_STEPS = [["new", "Принят"], ["paid", "Оплачен"], ["bought", "Выкуплен в Корее"], ["sent", "Отправлен"], ["done", "Доставлен"]];
+const MY_ICON = { new: "🆕", paid: "💳", bought: "🇰🇷", sent: "📦", done: "✅", cancel: "❌" };
+const MY_NAME = { ...Object.fromEntries(MY_STEPS), cancel: "Отменён" };
+async function openMyOrders() {
+  sheetProduct = null;
+  openSheet(`<p class="p-ru" style="margin-top:4px">Мои заказы</p><div class="skel-row"></div><div class="skel-row"></div>`, "Мои заказы");
+  let list;
+  try {
+    const r = await fetch(ORDER_API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "my", initData: tg.initData }), signal: AbortSignal.timeout(30000) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error);
+    list = j.orders;
+  } catch (e) {
+    openSheet(`<p class="p-ru" style="margin-top:4px">Мои заказы</p><p class="hint">Не получилось загрузить заказы. Проверьте интернет и попробуйте ещё раз.</p>
+      <div class="actions"><button class="secondary" id="myRetry">Повторить</button></div>`, "Мои заказы");
+    $("myRetry").onclick = openMyOrders;
+    return;
+  }
+  const when = t => new Date(t * 1000).toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+  openSheet(`<p class="p-ru" style="margin-top:4px">Мои заказы</p>
+    ${list.length ? list.map(o => {
+      const idx = MY_STEPS.findIndex(s => s[0] === o.status);
+      const last = (o.hist || []).filter(h => h.s === o.status).pop() || {};
+      return `<article class="my-o${o.status === "cancel" ? " cancel" : ""}">
+        <div class="my-top"><b>Заказ №${esc(o.code)}</b><span class="hint">${when(o.t)}</span></div>
+        <div class="my-st">${MY_ICON[o.status] || ""} ${esc(MY_NAME[o.status] || o.status)}${last.t && o.status !== "new" ? `<span class="hint"> · ${when(last.t)}</span>` : ""}</div>
+        ${o.status !== "cancel" ? `<ol class="my-steps" aria-label="Этапы заказа">${MY_STEPS.map(([k, t], i) =>
+          `<li class="${i <= idx ? "on" : ""}" title="${esc(t)}"><span class="sr">${esc(t)}${i <= idx ? " — пройдено" : ""}</span></li>`).join("")}</ol>` : ""}
+        ${last.c ? `<p class="my-note">💬 ${esc(last.c)}</p>` : ""}
+        ${o.track ? `<div class="my-track"><span>${esc(o.ship)} · трек <b>${esc(o.track)}</b></span><button class="copy-btn" data-t="${esc(o.track)}">Скопировать</button></div>` : ""}
+        <ul class="my-items">${(o.lines || []).map(l => `<li><span>${esc(l.name)}${l.opt ? " · " + esc(optRu(l.opt)) : ""}${l.q > 1 ? " × " + l.q : ""}</span><b>${won(l.price)}</b></li>`).join("")}</ul>
+        <div class="my-sum"><span class="hint">${esc(o.ship)} · ${o.n} шт.</span><b>${won(o.total)}</b></div>
+      </article>`;
+    }).join("") : `<p class="hint">Заказов пока нет. Соберите корзину и нажмите «Оформить заказ».</p>`}
+    <p class="hint" style="font-size:13px;margin-top:14px">Статус меняет продавец — новый статус бот пришлёт в чат. Вопрос по заказу можно задать боту сообщением.</p>`, "Мои заказы");
+  $("sheet").querySelectorAll(".copy-btn").forEach(b => b.onclick = async () => {
+    try { await navigator.clipboard.writeText(b.dataset.t); toast("Трек-номер скопирован"); } catch { toast("Не получилось скопировать"); }
+  });
 }
 
 // ---------- Оформление заказа ----------
 // Сервер заказов (Google Apps Script, файл Code.gs): адрес веб-приложения после Deploy.
 // Магазин шлёт туда заказ с подписью Telegram — работает, откуда бы магазин ни открыли.
-const ORDER_API = "https://script.google.com/macros/s/AKfycby1ZmYG233hDjnhtztfJVYj6YsqkQxV2pZxF4Uxerrxdt10tF9xqJ-c_j8c3x1kOAAKvQ/exec";
+const ORDER_API = "https://script.google.com/macros/s/AKfycbyrQiD1Iq40D5NaV9rNWbVE1wRdeE2KhTsTAZsBvJZjiY5reauwGSjwvJ9wOF-VUdiALQ/exec";
 const SHIP_WAYS = [
   ["ozon", "Ozon", "Адрес пункта выдачи Ozon"],
   ["post", "Почта России", "Индекс, город, улица, дом, квартира"],
@@ -1069,8 +1140,9 @@ function openCheckout() {
             <p class="p-ru" style="margin:10px 0 4px;text-align:center">Заказ №${esc(res.code)} принят</p>
             <p class="hint" style="text-align:center;font-size:15px;line-height:1.45">Подтверждение уже в чате с ботом. Продавец напишет вам туда же.</p>
           </div>
-          <div class="sheet-actions" style="grid-template-columns:1fr"><button class="primary" id="doneOk">Готово</button></div>`, "Заказ принят");
+          <div class="sheet-actions" style="grid-template-columns:1fr 1fr"><button class="secondary" id="doneMy">Мои заказы</button><button class="primary" id="doneOk">Готово</button></div>`, "Заказ принят");
         $("doneOk").onclick = () => closeSheet();
+        $("doneMy").onclick = () => openMyOrders();
       } catch (e) {
         sendBtn.disabled = false; sendBtn.textContent = "Отправить заказ";
         toast(e.name === "TimeoutError" ? "Нет ответа от сервера, попробуйте ещё раз" : (e.message || "Не получилось отправить заказ"));
