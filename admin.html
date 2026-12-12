@@ -164,10 +164,11 @@
     --line: #e4d6c2; --soft: #f1e7d8;
     --brand: #c8402d; --brand-ink: #fff8f0; --brand-text: #a8321f; --red: #c8402d;
     --ai: #2e3f6e; --sakura: #eaa7b5;
-    --num: "Cormorant Garamond", "Noto Serif JP", Georgia, serif;
+    --num: "Zen Antique", "Noto Serif JP", Georgia, serif;
     --s-new: #34539e; --s-paid: #a87418; --s-bought: #85508f; --s-sent: #23807d; --s-done: #5b7f2f; --s-cancel: #b8432f;
   }
-  [data-who="boss"] body { font-family: "Nunito", -apple-system, system-ui, sans-serif; }
+  [data-who="boss"] body { font-family: "Zen Maru Gothic", -apple-system, system-ui, sans-serif; font-weight: 500; }
+  [data-who="boss"] :is(.top h1, .o-no, .o-sum, .d-head h2, .total b, .calm-h h2) { font-weight: 400; }
   [data-who="boss"] body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: 260px; z-index: -1; pointer-events: none; opacity: .55;
     background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20' viewBox='0 0 40 20'%3E%3Cg fill='none' stroke='%23d9c6aa' stroke-width='1'%3E%3Cpath d='M0 20a20 20 0 0 1 40 0M6 20a14 14 0 0 1 28 0M12 20a8 8 0 0 1 16 0M-20 10a20 20 0 0 1 40 0M-14 10a14 14 0 0 1 28 0M-8 10a8 8 0 0 1 16 0M20 10a20 20 0 0 1 40 0M26 10a14 14 0 0 1 28 0M32 10a8 8 0 0 1 16 0'/%3E%3C/g%3E%3C/svg%3E");
     -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent); }
@@ -200,14 +201,14 @@
     --page: #060912; --surface: #0c1222; --text: #e4f1ff; --hint: #6c809f;
     --line: rgba(63, 240, 255, .16); --soft: rgba(63, 240, 255, .07);
     --brand: #3ff0ff; --brand-ink: #00161a; --brand-text: #3ff0ff; --red: #ff4d6d; --mag: #ff3df2;
-    --num: "Russo One", "Exo 2", system-ui, sans-serif;
+    --num: "Tektur", "Jura", system-ui, sans-serif;
     --s-new: #5aa9ff; --s-paid: #ffd23f; --s-bought: #c77dff; --s-sent: #3ff0ff; --s-done: #49f59a; --s-cancel: #ff4d6d;
   }
-  [data-who="dow"] body { font-family: "Exo 2", -apple-system, system-ui, sans-serif;
+  [data-who="dow"] body { font-family: "Jura", -apple-system, system-ui, sans-serif; font-weight: 600;
     background-image: radial-gradient(120% 60% at 50% -10%, rgba(63,240,255,.16), transparent 60%),
       linear-gradient(rgba(63,240,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(63,240,255,.05) 1px, transparent 1px);
     background-size: 100% 100%, 28px 28px, 28px 28px; background-attachment: fixed; }
-  [data-who="dow"] .top h1 { font-weight: 400; font-size: 28px; letter-spacing: .02em; text-shadow: 0 0 18px rgba(63,240,255,.45); }
+  [data-who="dow"] .top h1 { font-weight: 600; font-size: 28px; letter-spacing: .02em; text-shadow: 0 0 18px rgba(63,240,255,.45); }
   [data-who="dow"] .top small { font-variant-numeric: tabular-nums; }
   [data-who="dow"] .top .me { border-radius: 12px; box-shadow: 0 0 0 1.5px var(--brand), 0 0 16px rgba(63,240,255,.5); }
   [data-who="dow"] .refresh { border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); color: var(--brand); }
@@ -220,11 +221,11 @@
   [data-who="dow"] .order::before, [data-who="dow"] .order::after, [data-who="dow"] .box::before { content: ""; position: absolute; width: 12px; height: 12px; pointer-events: none; }
   [data-who="dow"] .order::before, [data-who="dow"] .box::before { left: -1px; top: -1px; border-left: 2px solid var(--brand); border-top: 2px solid var(--brand); border-radius: 6px 0 0 0; }
   [data-who="dow"] .order::after { right: -1px; bottom: -1px; border-right: 2px solid var(--c, var(--brand)); border-bottom: 2px solid var(--c, var(--brand)); border-radius: 0 0 6px 0; }
-  [data-who="dow"] .o-no { font-weight: 400; font-size: 18px; letter-spacing: .03em; }
-  [data-who="dow"] .o-sum, [data-who="dow"] .total b { font-weight: 400; color: var(--brand); }
+  [data-who="dow"] .o-no { font-weight: 600; font-size: 18px; letter-spacing: .03em; }
+  [data-who="dow"] .o-sum, [data-who="dow"] .total b { font-weight: 600; color: var(--brand); }
   [data-who="dow"] .pill { border-radius: 4px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent); text-shadow: 0 0 8px color-mix(in srgb, var(--c) 60%, transparent); }
   [data-who="dow"] .pill::before { box-shadow: 0 0 6px var(--c); border-radius: 1px; }
-  [data-who="dow"] .say { border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line); font-family: "Exo 2", sans-serif; }
+  [data-who="dow"] .say { border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line); font-family: "Jura", sans-serif; }
   [data-who="dow"] .say::before { box-shadow: -1px 1px 0 0 var(--line); border-radius: 0; }
   [data-who="dow"] .say .cur { display: inline-block; width: 7px; height: 14px; margin-left: 2px; vertical-align: -2px; background: var(--brand); animation: cur 1s steps(1) infinite; }
   @keyframes cur { 50% { opacity: 0; } }
@@ -232,7 +233,7 @@
   [data-who="dow"] .primary { border-radius: 8px; box-shadow: 0 0 18px rgba(63,240,255,.4); letter-spacing: .02em; }
   [data-who="dow"] .secondary, [data-who="dow"] .step, [data-who="dow"] .field input, [data-who="dow"] .field textarea, [data-who="dow"] .copy { border-radius: 8px; }
   [data-who="dow"] .step[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--c), 0 0 14px color-mix(in srgb, var(--c) 35%, transparent); }
-  [data-who="dow"] .d-head h2 { font-weight: 400; letter-spacing: .03em; }
+  [data-who="dow"] .d-head h2 { font-weight: 600; letter-spacing: .03em; }
   [data-who="dow"] .toast { background: var(--brand); color: var(--brand-ink); box-shadow: 0 0 20px rgba(63,240,255,.5); }
   [data-who="dow"] .pop-grid { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); border-radius: 8px; }
   [data-who="dow"] .bub { background: radial-gradient(circle at 35% 30%, #1b2a44, #0a1020 70%); box-shadow: inset 0 0 0 1.5px var(--hc), 0 0 10px color-mix(in srgb, var(--hc) 45%, transparent), inset 0 -4px 8px rgba(0,0,0,.5); }
@@ -306,9 +307,9 @@ const PEOPLE = {
 };
 const LOOKS = {
   dow:  { img: "adm_me.jpg",   page: "#060912",
-          fonts: "family=Russo+One&family=Exo+2:wght@400;500;600;700" },
+          fonts: "family=Tektur:wght@500;600;700&family=Jura:wght@500;600;700" },
   boss: { img: "adm_boss.jpg", page: "#f3ebdd",   // все остальные админы — Aka Shi Anse, Япония + Корея
-          fonts: "family=Cormorant+Garamond:wght@600;700&family=Nunito:wght@400;600;700;800" },
+          fonts: "family=Zen+Antique&family=Zen+Maru+Gothic:wght@500;700" },
 };
 const myId = String(tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : "");
 const WHO = PEOPLE[myId] || "boss";
