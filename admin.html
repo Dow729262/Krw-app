@@ -6,7 +6,7 @@
 <title>Заказы ARCHIVE.P</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+<link id="fonts" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root {
@@ -37,6 +37,9 @@
   main { max-width: 760px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top, 0px)) 12px calc(40px + env(safe-area-inset-bottom, 0px)); }
 
   .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 4px 4px 10px; }
+  .top .ttl { flex: 1; min-width: 0; }
+  .top .me { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; flex: none; align-self: center;
+    box-shadow: 0 0 0 2px var(--page), 0 0 0 4px var(--brand); }
   .top h1 { margin: 0; font: 700 26px/1 var(--num); letter-spacing: -0.02em; }
   .top small { display: block; margin-top: 6px; font-size: 14px; color: var(--hint); }
   .refresh { width: 40px; height: 40px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; color: var(--hint); }
@@ -123,15 +126,131 @@
   .toast.show { transform: translate(-50%, 0); }
   .gate { max-width: 420px; margin: 18vh auto 0; text-align: center; padding: 0 20px; }
   .gate h1 { font: 700 22px/1.2 var(--num); }
+
+  /* ================= чиби-помощник ================= */
+  .buddy { display: flex; align-items: flex-end; gap: 8px; margin: 2px 0 6px; }
+  .buddy-btn { flex: none; width: 84px; height: 112px; padding: 0; }
+  .buddy-btn img { width: 100%; height: 100%; display: block; object-fit: contain; object-position: 50% 100%; -webkit-user-select: none; user-select: none; }
+  [data-who="boss"] .buddy-btn img { filter: drop-shadow(0 3px 6px rgba(90,60,30,.18)); }
+  [data-who="dow"] .buddy-btn img { filter: drop-shadow(0 0 10px rgba(63,240,255,.35)); }
+  .buddy .bob { animation: bob 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
+  .buddy-btn:active .bob { animation: hop .35s ease-out; }
+  @keyframes bob { 50% { transform: translateY(-2px); } }
+  @keyframes hop { 40% { transform: translateY(-8px) scale(1.03); } }
+  .say { position: relative; flex: 1; min-width: 0; margin-bottom: 18px; padding: 10px 13px; font-size: 14px; line-height: 1.4;
+    background: var(--surface); border-radius: 14px; min-height: 44px; }
+  .say::before { content: ""; position: absolute; left: -7px; bottom: 12px; width: 14px; height: 14px; background: inherit; transform: rotate(45deg); border-radius: 2px; }
+  .say b { font-weight: 700; }
+  .say .go { display: inline-block; margin-top: 8px; padding: 6px 12px; border-radius: 10px; background: var(--brand); color: var(--brand-ink); font-size: 13px; font-weight: 700; }
+  .say .more { display: block; margin-top: 4px; font-size: 12px; color: var(--hint); }
+  .say.pop { animation: sayin .3s ease-out; }
+  @keyframes sayin { from { opacity: 0; transform: translateY(4px); } }
+
+  /* ================= антистресс ================= */
+  .calm { margin-top: 26px; }
+  .calm-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 0 4px 8px; }
+  .calm-h h2 { margin: 0; font: 700 18px/1.1 var(--num); }
+  .calm-h button { font-size: 13px; color: var(--hint); padding: 6px 2px; }
+  .calm p.hint { margin: 8px 4px 0; font-size: 12px; }
+  #zen { display: block; width: 100%; height: 230px; border-radius: 16px; touch-action: none; }
+  .zen-wrap { position: relative; }
+  .zen-wrap .stone { position: absolute; pointer-events: none; }
+  .pop-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; padding: 16px; border-radius: 16px; touch-action: manipulation; }
+  .bub { aspect-ratio: 1; border-radius: 50%; transition: transform .12s, box-shadow .2s, background .2s; }
+
+  /* ================= ДИЗАЙН БОССА: Япония + Корея ================= */
+  :root[data-who="boss"] {
+    --page: #f3ebdd; --surface: #fcf8f1; --text: #2b211b; --hint: #8c7c6b;
+    --line: #e4d6c2; --soft: #f1e7d8;
+    --brand: #c8402d; --brand-ink: #fff8f0; --brand-text: #a8321f; --red: #c8402d;
+    --ai: #2e3f6e; --sakura: #eaa7b5;
+    --num: "Cormorant Garamond", "Noto Serif JP", Georgia, serif;
+    --s-new: #34539e; --s-paid: #a87418; --s-bought: #85508f; --s-sent: #23807d; --s-done: #5b7f2f; --s-cancel: #b8432f;
+  }
+  [data-who="boss"] body { font-family: "Nunito", -apple-system, system-ui, sans-serif; }
+  [data-who="boss"] body::before { content: ""; position: fixed; inset: 0 0 auto 0; height: 260px; z-index: -1; pointer-events: none; opacity: .55;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20' viewBox='0 0 40 20'%3E%3Cg fill='none' stroke='%23d9c6aa' stroke-width='1'%3E%3Cpath d='M0 20a20 20 0 0 1 40 0M6 20a14 14 0 0 1 28 0M12 20a8 8 0 0 1 16 0M-20 10a20 20 0 0 1 40 0M-14 10a14 14 0 0 1 28 0M-8 10a8 8 0 0 1 16 0M20 10a20 20 0 0 1 40 0M26 10a14 14 0 0 1 28 0M32 10a8 8 0 0 1 16 0'/%3E%3C/g%3E%3C/svg%3E");
+    -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent); }
+  [data-who="boss"] .top h1 { font-size: 34px; font-weight: 700; letter-spacing: 0; font-variant-numeric: lining-nums; }
+  [data-who="boss"] .top .me { box-shadow: 0 0 0 2px var(--page), 0 0 0 3.5px var(--brand); }
+  [data-who="boss"] .seal { display: inline-grid; place-items: center; width: 30px; height: 30px; margin-left: 8px; vertical-align: 6px;
+    border: 2px solid var(--brand); border-radius: 6px; color: var(--brand); font: 700 11px/1.05 "Noto Serif JP", serif; transform: rotate(-6deg); text-align: center; }
+  [data-who="boss"] .top small { font-size: 13px; }
+  [data-who="boss"] .tools { background: color-mix(in srgb, var(--page) 90%, transparent); }
+  [data-who="boss"] .search input { border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); }
+  [data-who="boss"] .chip { border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line); font-weight: 600; }
+  [data-who="boss"] .chip[aria-pressed="true"] { box-shadow: none; }
+  [data-who="boss"] .order { position: relative; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+  [data-who="boss"] .o-no, [data-who="boss"] .o-sum, [data-who="boss"] .d-head h2, [data-who="boss"] .total b { font-variant-numeric: lining-nums tabular-nums; }
+  [data-who="boss"] .o-no { font-size: 21px; }
+  [data-who="boss"] .o-sum { font-size: 18px; }
+  [data-who="boss"] .order[data-s="done"]::after { content: "済"; position: absolute; right: 14px; bottom: 10px; width: 34px; height: 34px; display: grid; place-items: center;
+    border: 2px solid var(--brand); border-radius: 50%; color: var(--brand); font: 700 17px/1 "Noto Serif JP", serif; transform: rotate(-12deg); opacity: .75; }
+  [data-who="boss"] .order[data-s="done"] .o-sum { margin-right: 44px; }
+  [data-who="boss"] .box, [data-who="boss"] .say { border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); }
+  [data-who="boss"] .say::before { box-shadow: -1px 1px 0 0 var(--line); border-radius: 0; }
+  [data-who="boss"] .box h3 { color: var(--brand-text); }
+  [data-who="boss"] .sheet { border-radius: 14px 14px 0 0; }
+  [data-who="boss"] .primary, [data-who="boss"] .secondary, [data-who="boss"] .step, [data-who="boss"] .field input, [data-who="boss"] .field textarea { border-radius: 10px; }
+  [data-who="boss"] .d-head h2 { font-size: 28px; }
+  [data-who="boss"] #zen { border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); }
+
+  /* ================= МОЙ ДИЗАЙН: футуризм ================= */
+  :root[data-who="dow"] {
+    --page: #060912; --surface: #0c1222; --text: #e4f1ff; --hint: #6c809f;
+    --line: rgba(63, 240, 255, .16); --soft: rgba(63, 240, 255, .07);
+    --brand: #3ff0ff; --brand-ink: #00161a; --brand-text: #3ff0ff; --red: #ff4d6d; --mag: #ff3df2;
+    --num: "Russo One", "Exo 2", system-ui, sans-serif;
+    --s-new: #5aa9ff; --s-paid: #ffd23f; --s-bought: #c77dff; --s-sent: #3ff0ff; --s-done: #49f59a; --s-cancel: #ff4d6d;
+  }
+  [data-who="dow"] body { font-family: "Exo 2", -apple-system, system-ui, sans-serif;
+    background-image: radial-gradient(120% 60% at 50% -10%, rgba(63,240,255,.16), transparent 60%),
+      linear-gradient(rgba(63,240,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(63,240,255,.05) 1px, transparent 1px);
+    background-size: 100% 100%, 28px 28px, 28px 28px; background-attachment: fixed; }
+  [data-who="dow"] .top h1 { font-weight: 400; font-size: 28px; letter-spacing: .02em; text-shadow: 0 0 18px rgba(63,240,255,.45); }
+  [data-who="dow"] .top small { font-variant-numeric: tabular-nums; }
+  [data-who="dow"] .top .me { border-radius: 12px; box-shadow: 0 0 0 1.5px var(--brand), 0 0 16px rgba(63,240,255,.5); }
+  [data-who="dow"] .refresh { border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); color: var(--brand); }
+  [data-who="dow"] .tools { background: color-mix(in srgb, var(--page) 86%, transparent); }
+  [data-who="dow"] .search input { border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); }
+  [data-who="dow"] .search input:focus { outline: none; box-shadow: inset 0 0 0 1px var(--brand), 0 0 14px rgba(63,240,255,.25); }
+  [data-who="dow"] .chip { border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line); }
+  [data-who="dow"] .chip[aria-pressed="true"] { box-shadow: 0 0 14px rgba(63,240,255,.45); }
+  [data-who="dow"] .order, [data-who="dow"] .box { position: relative; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line); }
+  [data-who="dow"] .order::before, [data-who="dow"] .order::after, [data-who="dow"] .box::before { content: ""; position: absolute; width: 12px; height: 12px; pointer-events: none; }
+  [data-who="dow"] .order::before, [data-who="dow"] .box::before { left: -1px; top: -1px; border-left: 2px solid var(--brand); border-top: 2px solid var(--brand); border-radius: 6px 0 0 0; }
+  [data-who="dow"] .order::after { right: -1px; bottom: -1px; border-right: 2px solid var(--c, var(--brand)); border-bottom: 2px solid var(--c, var(--brand)); border-radius: 0 0 6px 0; }
+  [data-who="dow"] .o-no { font-weight: 400; font-size: 18px; letter-spacing: .03em; }
+  [data-who="dow"] .o-sum, [data-who="dow"] .total b { font-weight: 400; color: var(--brand); }
+  [data-who="dow"] .pill { border-radius: 4px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent); text-shadow: 0 0 8px color-mix(in srgb, var(--c) 60%, transparent); }
+  [data-who="dow"] .pill::before { box-shadow: 0 0 6px var(--c); border-radius: 1px; }
+  [data-who="dow"] .say { border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line); font-family: "Exo 2", sans-serif; }
+  [data-who="dow"] .say::before { box-shadow: -1px 1px 0 0 var(--line); border-radius: 0; }
+  [data-who="dow"] .say .cur { display: inline-block; width: 7px; height: 14px; margin-left: 2px; vertical-align: -2px; background: var(--brand); animation: cur 1s steps(1) infinite; }
+  @keyframes cur { 50% { opacity: 0; } }
+  [data-who="dow"] .sheet { border-radius: 10px 10px 0 0; box-shadow: 0 -1px 0 var(--brand), 0 -10px 40px rgba(63,240,255,.15); }
+  [data-who="dow"] .primary { border-radius: 8px; box-shadow: 0 0 18px rgba(63,240,255,.4); letter-spacing: .02em; }
+  [data-who="dow"] .secondary, [data-who="dow"] .step, [data-who="dow"] .field input, [data-who="dow"] .field textarea, [data-who="dow"] .copy { border-radius: 8px; }
+  [data-who="dow"] .step[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--c), 0 0 14px color-mix(in srgb, var(--c) 35%, transparent); }
+  [data-who="dow"] .d-head h2 { font-weight: 400; letter-spacing: .03em; }
+  [data-who="dow"] .toast { background: var(--brand); color: var(--brand-ink); box-shadow: 0 0 20px rgba(63,240,255,.5); }
+  [data-who="dow"] .pop-grid { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); border-radius: 8px; }
+  [data-who="dow"] .bub { background: radial-gradient(circle at 35% 30%, #1b2a44, #0a1020 70%); box-shadow: inset 0 0 0 1.5px var(--hc), 0 0 10px color-mix(in srgb, var(--hc) 45%, transparent), inset 0 -4px 8px rgba(0,0,0,.5); }
+  [data-who="dow"] .bub[aria-pressed="true"] { transform: scale(.88); background: radial-gradient(circle, color-mix(in srgb, var(--hc) 55%, #000), #050810 75%); box-shadow: inset 0 0 0 1.5px var(--hc), inset 0 0 14px var(--hc); }
   @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 <main id="app">
   <header class="top">
-    <div><h1>Заказы</h1><small id="sub">ARCHIVE.P · загружаю…</small></div>
+    <img class="me" id="me" alt="" width="46" height="46" hidden>
+    <div class="ttl"><h1>Заказы<span class="seal" id="seal" hidden>注文<br>주문</span></h1><small id="sub">ARCHIVE.P · загружаю…</small></div>
     <button class="refresh" id="refresh" aria-label="Обновить"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
   </header>
+  <div class="buddy" id="buddy" hidden>
+    <button class="buddy-btn" id="buddyBtn" aria-label="Следующая подсказка"></button>
+    <div class="say" id="say" aria-live="polite"></div>
+  </div>
   <div class="tools">
     <div class="search"><input id="q" type="search" placeholder="Номер, имя, @ник или товар" aria-label="Поиск заказа" autocomplete="off"></div>
     <div class="chips" id="chips" role="group" aria-label="Статус"></div>
@@ -139,6 +258,7 @@
   <div class="list" id="list" aria-live="polite">
     <div class="skel"></div><div class="skel"></div><div class="skel"></div>
   </div>
+  <section class="calm" id="calm" hidden></section>
 </main>
 <div class="scrim" id="scrim"></div>
 <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Заказ"></section>
@@ -175,7 +295,37 @@ if (tg) {
   if (inTg) document.documentElement.dataset.tg = "1";
   if (tg.colorScheme === "dark") document.documentElement.dataset.dark = "1";
   tg.ready(); tg.expand();
-  tg.onEvent && tg.onEvent("themeChanged", () => document.documentElement.toggleAttribute("data-dark", tg.colorScheme === "dark"));
+  tg.onEvent && tg.onEvent("themeChanged", () => { if (!document.documentElement.dataset.who) document.documentElement.toggleAttribute("data-dark", tg.colorScheme === "dark"); });
+}
+
+
+// ---------- кто открыл: у каждого свой постоянный дизайн ----------
+// id из Telegram подписан сервером Telegram, подменить его нельзя.
+const PEOPLE = {
+  "5201453658": "dow",                 // DOW DOW — футуризм
+};
+const LOOKS = {
+  dow:  { img: "adm_me.jpg",   page: "#060912",
+          fonts: "family=Russo+One&family=Exo+2:wght@400;500;600;700" },
+  boss: { img: "adm_boss.jpg", page: "#f3ebdd",   // все остальные админы — Aka Shi Anse, Япония + Корея
+          fonts: "family=Cormorant+Garamond:wght@600;700&family=Nunito:wght@400;600;700;800" },
+};
+const myId = String(tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : "");
+const WHO = PEOPLE[myId] || "boss";
+const LOOK = LOOKS[WHO];
+if (inTg) {
+  const R = document.documentElement;
+  R.dataset.who = WHO; R.removeAttribute("data-dark");
+  if (WHO === "boss") {
+    // японские знаки грузим отдельно, только нужные (так файл шрифта крошечный)
+    const jp = document.createElement("link"); jp.rel = "stylesheet";
+    jp.href = "https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700&family=Noto+Serif+KR:wght@700&text=" + encodeURIComponent("注文주문済") + "&display=swap";
+    document.head.appendChild(jp);
+    $("seal").hidden = false;
+  }
+  $("fonts").href = "https://fonts.googleapis.com/css2?" + LOOK.fonts + "&display=swap";
+  try { tg.setHeaderColor(LOOK.page); tg.setBackgroundColor(LOOK.page); } catch {}
+  const im = $("me"); im.src = LOOK.img + "?v=1"; im.onerror = () => im.hidden = true; im.hidden = false;
 }
 
 async function api(action, extra) {
@@ -195,7 +345,7 @@ async function load(silent) {
   $("refresh").classList.add("spin");
   try {
     orders = (await api("admin_list")).orders;
-    render();
+    render(); updateBuddy();
     if (open) { const o = orders.find(x => x.code === open); if (o && !silent) openOrder(o.code, true); }
   } catch (e) {
     if (!silent) {
@@ -218,7 +368,7 @@ function render() {
     .filter(o => !q || [o.code, String(+o.code), name(o.user || {}), o.user && o.user.username, ...(o.lines || []).map(l => l.name)]
       .some(x => String(x || "").toLowerCase().includes(q.replace(/^@/, ""))));
   $("list").innerHTML = list.length ? list.map(o => `
-    <button class="order" data-c="${esc(o.code)}">
+    <button class="order" data-c="${esc(o.code)}" data-s="${esc(o.status)}" style="--c:var(--s-${esc(o.status)})">
       <div class="o-top"><span class="o-no">№${esc(o.code)}</span><span class="o-time">${when(o.t)}</span></div>
       <div class="o-who">${esc(name(o.user || {}))}${o.user && o.user.username ? ` <span class="hint">@${esc(o.user.username)}</span>` : ""}</div>
       <div class="o-meta"><span>${o.n} шт. · ${esc(o.ship)}</span><span class="o-sum">${won(o.total)}</span></div>
@@ -327,6 +477,143 @@ $("scrim").onclick = closeOrder;
 async function copy(text, ok) {
   try { await navigator.clipboard.writeText(text); toast(ok); }
   catch { toast("Не получилось скопировать"); }
+}
+
+
+// ---------- чиби-помощник ----------
+// картинки чиби лежат в корне репозитория рядом с admin.html
+const CHIBI = { boss: "chibi_boss.webp", dow: "chibi_me.webp" };
+let tips = [], tipI = 0;
+function buildTips() {
+  const now = Date.now() / 1000, day = 86400;
+  const t = [], boss = WHO === "boss";
+  const first = arr => arr.slice().sort((a, b) => a.t - b.t)[0];
+  const fresh = orders.filter(o => o.status === "new");
+  const noTrack = orders.filter(o => o.status === "sent" && !o.track);
+  const lastSet = o => { const h = (o.hist || []).filter(x => x.s === o.status).pop(); return h ? h.t : o.t; };
+  const paidLong = orders.filter(o => o.status === "paid" && now - lastSet(o) > 3 * day);
+  const boughtLong = orders.filter(o => o.status === "bought" && now - lastSet(o) > 7 * day);
+  const act = orders.filter(isActive), sum = act.reduce((a, o) => a + (o.total || 0), 0);
+  const doneToday = orders.filter(o => o.status === "done" && new Date(lastSet(o) * 1000).toDateString() === new Date().toDateString()).length;
+  if (fresh.length) { const o = first(fresh);
+    t.push({ c: o.code, h: `Новых заказов: <b>${fresh.length}</b>. Начни с <b>№${o.code}</b>, он пришёл ${when(o.t).replace(", ", " в ")}.` }); }
+  noTrack.forEach(o => t.push({ c: o.code, h: `У <b>№${o.code}</b> статус «Отправлен», но нет трек-номера.` }));
+  paidLong.forEach(o => t.push({ c: o.code, h: `<b>№${o.code}</b> оплачен уже ${Math.floor((now - lastSet(o)) / day)} дн. назад. Пора выкупить в Корее.` }));
+  boughtLong.forEach(o => t.push({ c: o.code, h: `<b>№${o.code}</b> выкуплен ${Math.floor((now - lastSet(o)) / day)} дн. назад и ещё не отправлен.` }));
+  if (act.length) t.push({ h: `В работе ${act.length} ${plural(act.length, "заказ", "заказа", "заказов")} на <b>${won(sum)}</b>.` });
+  if (doneToday) t.push({ h: `Сегодня доставлено: <b>${doneToday}</b>. ${boss ? "Умница!" : "Красава."}` });
+  if (!t.length) t.push({ h: boss ? "Всё спокойно, новых заказов нет. Можно отдохнуть 🍵" : "Система чиста: новых заказов нет." });
+  const hr = new Date().getHours();
+  const hi = hr < 5 ? "Доброй ночи" : hr < 12 ? "Доброе утро" : hr < 18 ? "Добрый день" : "Добрый вечер";
+  t.unshift({ h: boss ? `${hi}, Сэд Чан! ✿` : `${hi}. Системы в норме.`, greet: 1 });
+  return t;
+}
+const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 10 || h >= 20) ? b : c; };
+function showTip(step) {
+  if (!tips.length) return;
+  tipI = (tipI + step + tips.length) % tips.length;
+  const tp = tips[tipI], el = $("say"), dow = WHO === "dow";
+  el.innerHTML = (dow ? "› " : "") + tp.h + (dow ? '<span class="cur"></span>' : "")
+    + (tp.c ? `<button class="go" data-c="${esc(tp.c)}">Открыть №${esc(tp.c)}</button>` : "")
+    + (tips.length > 1 ? `<span class="more">${tipI + 1} из ${tips.length} · ${dow ? "тапни по мне, чтобы узнать ещё" : "нажми на меня ♡, расскажу ещё"}</span>` : "");
+  const go = el.querySelector(".go"); if (go) go.onclick = () => { haptic(); openOrder(go.dataset.c); };
+  el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+}
+function updateBuddy() {
+  if (!inTg) return;
+  const first = !tips.length, cur = tips[tipI];
+  tips = buildTips();
+  // после автообновления остаёмся на той же подсказке, если она ещё есть
+  const same = cur ? tips.findIndex(x => x.h === cur.h) : -1;
+  tipI = first ? 0 : same >= 0 ? same : Math.min(tipI, tips.length - 1);
+  if (first || same < 0) showTip(0);
+}
+$("buddyBtn").onclick = () => { haptic("soft"); showTip(1); };
+
+// ---------- антистресс ----------
+function zenGarden(box) {
+  box.innerHTML = `<div class="calm-h"><h2>Сад камней</h2><button id="zenReset">Разровнять песок</button></div>
+    <div class="zen-wrap"><canvas id="zen" aria-label="Песок сада камней: проведите пальцем, чтобы рисовать бороздки"></canvas></div>
+    <p class="hint">Проведи пальцем по песку, как граблями.</p>`;
+  const cv = $("zen"), cx = cv.getContext("2d");
+  const stones = [{ x: .22, y: .38, r: 22 }, { x: .3, y: .62, r: 12 }, { x: .74, y: .55, r: 27 }];
+  let W, H, dpr;
+  const sand = () => {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx.fillStyle = "#e9dcc4"; cx.fillRect(0, 0, W, H);
+    for (let i = 0; i < W * H / 9; i++) { cx.fillStyle = Math.random() < .5 ? "rgba(255,255,255,.35)" : "rgba(120,95,60,.12)"; cx.fillRect(Math.random() * W, Math.random() * H, 1, 1); }
+    // ровные бороздки по горизонтали
+    for (let y = 10; y < H; y += 9) groove([[0, y], [W, y]], 1);
+    stones.forEach(stoneRings);
+    stones.forEach(drawStone);
+  };
+  function groove(pts, n) {
+    cx.lineCap = "round"; cx.lineJoin = "round";
+    [["rgba(140,108,66,.42)", 2.4, 0.8], ["rgba(255,250,240,.8)", 1.4, -0.8]].forEach(([c, w, off]) => {
+      cx.strokeStyle = c; cx.lineWidth = w; cx.beginPath();
+      pts.forEach(([x, y], i) => i ? cx.lineTo(x, y + off) : cx.moveTo(x, y + off)); cx.stroke();
+    });
+  }
+  function stoneRings(st) {
+    const x = st.x * W, y = st.y * H;
+    cx.fillStyle = "#e9dcc4"; cx.beginPath(); cx.ellipse(x, y, st.r + 22, (st.r + 22) * .72, 0, 0, 7); cx.fill();
+    for (let k = 1; k <= 3; k++) { const rr = st.r + 4 + k * 6;
+      ["rgba(150,120,80,.35)", "rgba(255,250,240,.75)"].forEach((c, j) => { cx.strokeStyle = c; cx.lineWidth = j ? 1.4 : 2.4;
+        cx.beginPath(); cx.ellipse(x, y + (j ? -0.8 : 0.8), rr, rr * .72, 0, 0, 7); cx.stroke(); }); }
+  }
+  function drawStone(st) {
+    const x = st.x * W, y = st.y * H, g = cx.createRadialGradient(x - st.r * .35, y - st.r * .4, 2, x, y, st.r * 1.1);
+    g.addColorStop(0, "#8d8a85"); g.addColorStop(1, "#45423f");
+    cx.fillStyle = "rgba(60,45,25,.25)"; cx.beginPath(); cx.ellipse(x + 3, y + 4, st.r, st.r * .7, 0, 0, 7); cx.fill();
+    cx.fillStyle = g; cx.beginPath(); cx.ellipse(x, y, st.r, st.r * .72, 0, 0, 7); cx.fill();
+    cx.fillStyle = "rgba(110,140,70,.55)"; cx.beginPath(); cx.ellipse(x - st.r * .2, y - st.r * .45, st.r * .45, st.r * .18, -.3, 0, 7); cx.fill();
+  }
+  let last = null;
+  const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const swipes = on => { try { on ? tg.enableVerticalSwipes() : tg.disableVerticalSwipes(); } catch {} };
+  cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); last = pos(e); swipes(false); });
+  cv.addEventListener("pointermove", e => {
+    if (!last) return;
+    const p = pos(e), dx = p[0] - last[0], dy = p[1] - last[1], d = Math.hypot(dx, dy);
+    if (d < 3) return;
+    const nx = -dy / d, ny = dx / d;
+    // грабли: 5 зубцов
+    cx.strokeStyle = "#e9dcc4"; cx.lineWidth = 34; cx.lineCap = "round";
+    cx.beginPath(); cx.moveTo(...last); cx.lineTo(...p); cx.stroke();
+    for (let k = -2; k <= 2; k++) groove([[last[0] + nx * k * 6.5, last[1] + ny * k * 6.5], [p[0] + nx * k * 6.5, p[1] + ny * k * 6.5]]);
+    stones.forEach(drawStone);
+    last = p;
+  });
+  const up = () => { last = null; swipes(true); };
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  $("zenReset").onclick = () => { haptic(); sand(); };
+  requestAnimationFrame(sand);
+  let rw; addEventListener("resize", () => { clearTimeout(rw); rw = setTimeout(sand, 200); });
+}
+function neonPop(box) {
+  const N = 24, cols = ["#3ff0ff", "#ff3df2", "#49f59a", "#ffd23f", "#c77dff", "#5aa9ff"];
+  box.innerHTML = `<div class="calm-h"><h2>Поп-ит</h2><button id="popReset">Сбросить</button></div>
+    <div class="pop-grid" id="popGrid" role="group" aria-label="Поп-ит">${Array.from({ length: N }, (_, i) =>
+      `<button class="bub" aria-pressed="false" aria-label="Пузырь ${i + 1}" style="--hc:${cols[Math.floor(i / 6) % cols.length]}"></button>`).join("")}</div>
+    <p class="hint" id="popHint">Жми на пузыри. Когда лопнут все, они надуются обратно.</p>`;
+  const bubs = [...box.querySelectorAll(".bub")];
+  const reset = () => bubs.forEach((b, i) => setTimeout(() => b.setAttribute("aria-pressed", "false"), i * 25));
+  bubs.forEach(b => b.onclick = () => {
+    const on = b.getAttribute("aria-pressed") !== "true";
+    b.setAttribute("aria-pressed", on); haptic(on ? "medium" : "light");
+    if (bubs.every(x => x.getAttribute("aria-pressed") === "true")) {
+      try { tg.HapticFeedback.notificationOccurred("success"); } catch {}
+      setTimeout(reset, 450);
+    }
+  });
+  $("popReset").onclick = () => { haptic(); reset(); };
+}
+if (inTg) {
+  $("buddyBtn").innerHTML = `<img class="bob" src="${CHIBI[WHO]}?v=2" alt="" draggable="false">`; $("buddy").hidden = false;
+  $("say").innerHTML = WHO === "boss" ? "Загружаю заказы…" : "› Загрузка данных…<span class=\"cur\"></span>";
+  const calm = $("calm"); calm.hidden = false;
+  (WHO === "boss" ? zenGarden : neonPop)(calm);
 }
 
 // ---------- старт ----------
