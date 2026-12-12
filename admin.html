@@ -152,11 +152,41 @@
   .calm-h h2 { margin: 0; font: 700 18px/1.1 var(--num); }
   .calm-h button { font-size: 13px; color: var(--hint); padding: 6px 2px; }
   .calm p.hint { margin: 8px 4px 0; font-size: 12px; }
-  #zen { display: block; width: 100%; height: 230px; border-radius: 16px; touch-action: none; }
-  .zen-wrap { position: relative; }
-  .zen-wrap .stone { position: absolute; pointer-events: none; }
-  .pop-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; padding: 16px; border-radius: 16px; touch-action: manipulation; }
-  .bub { aspect-ratio: 1; border-radius: 50%; transition: transform .12s, box-shadow .2s, background .2s; }
+
+
+  /* пшеница (у неё) */
+  .field-w { position: relative; display: flex; justify-content: space-evenly; align-items: flex-end; height: 250px; padding: 0 6px; overflow: hidden;
+    border-radius: 10px; background: linear-gradient(#f7efe0 0 70%, #eadbbd 70%); box-shadow: inset 0 0 0 1px var(--line); }
+  .wheat { position: relative; flex: 1; max-width: 70px; height: 100%; padding: 0; touch-action: manipulation; }
+  .wheat svg { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: var(--h, 92%); overflow: visible;
+    transform-origin: 50% 100%; animation: sway var(--sp, 4s) ease-in-out infinite; animation-delay: var(--dl, 0s); }
+  @keyframes sway { 0%, 100% { transform: rotate(-2.2deg); } 50% { transform: rotate(2.2deg); } }
+  .wheat .k { fill: #e0b04a; stroke: #b9862a; stroke-width: .8; transition: fill .35s, stroke .35s; }
+  .wheat .aw { stroke: #c99a3c; stroke-width: .7; transition: stroke .35s; }
+  .wheat .ck, .wheat .shy-e, .wheat .sw { opacity: 0; transition: opacity .25s; }
+  .wheat.shy .k { fill: #ec8a7c; stroke: #c8574a; }
+  .wheat.shy .aw { stroke: #e08a7c; }
+  .wheat.shy .ck, .wheat.shy .shy-e, .wheat.shy .sw { opacity: 1; }
+  .wheat.shy .eye { opacity: 0; }
+  .wheat.shy svg { animation: shy .9s ease-in-out infinite; }
+  @keyframes shy { 0%, 100% { transform: rotate(-7deg) translateX(-2px); } 50% { transform: rotate(-3deg); } }
+  .wheat .bub { position: absolute; left: 50%; top: 2px; transform: translate(-50%, 6px); opacity: 0; pointer-events: none; white-space: nowrap; z-index: 2;
+    background: #fffaf3; color: #b8432f; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 10px; box-shadow: 0 0 0 1px #f0c9c0; transition: opacity .2s, transform .2s; }
+  .wheat.shy .bub { opacity: 1; transform: translate(-50%, 0); }
+  .wheat:first-child .bub { left: 0; transform: translate(0, 6px); } .wheat:first-child.shy .bub { transform: none; }
+  .wheat:last-child .bub { left: auto; right: 0; transform: translate(0, 6px); } .wheat:last-child.shy .bub { transform: none; }
+
+  /* видения (у тебя) */
+  .visions { position: relative; height: 380px; overflow: hidden; border-radius: 8px; background: radial-gradient(80% 60% at 50% 55%, rgba(63,240,255,.07), transparent 70%), #03060d;
+    box-shadow: inset 0 0 0 1px var(--line); touch-action: manipulation; }
+  .visions::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 5;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px); }
+  .vis { position: absolute; padding: 0; transform-origin: 50% 50%; will-change: transform, opacity, filter; }
+  .vis img { display: block; width: 100%; height: auto; pointer-events: none; -webkit-user-select: none; user-select: none;
+    filter: drop-shadow(0 0 10px rgba(63,240,255,.45)) drop-shadow(0 0 2px rgba(255,61,242,.5)); }
+  .vis.flick img { animation: flick 2.8s steps(1) infinite; }
+  @keyframes flick { 0%, 100% { opacity: 1; transform: none; } 7% { opacity: .55; transform: translateX(3px); } 9% { opacity: 1; transform: none; }
+    53% { opacity: .8; transform: translateX(-2px) skewX(4deg); } 55% { opacity: 1; transform: none; } }
 
   /* ================= ДИЗАЙН БОССА: Япония + Корея ================= */
   :root[data-who="boss"] {
@@ -194,7 +224,6 @@
   [data-who="boss"] .sheet { border-radius: 14px 14px 0 0; }
   [data-who="boss"] .primary, [data-who="boss"] .secondary, [data-who="boss"] .step, [data-who="boss"] .field input, [data-who="boss"] .field textarea { border-radius: 10px; }
   [data-who="boss"] .d-head h2 { font-size: 28px; }
-  [data-who="boss"] #zen { border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); }
 
   /* ================= МОЙ ДИЗАЙН: футуризм ================= */
   :root[data-who="dow"] {
@@ -235,9 +264,6 @@
   [data-who="dow"] .step[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--c), 0 0 14px color-mix(in srgb, var(--c) 35%, transparent); }
   [data-who="dow"] .d-head h2 { font-weight: 600; letter-spacing: .03em; }
   [data-who="dow"] .toast { background: var(--brand); color: var(--brand-ink); box-shadow: 0 0 20px rgba(63,240,255,.5); }
-  [data-who="dow"] .pop-grid { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); border-radius: 8px; }
-  [data-who="dow"] .bub { background: radial-gradient(circle at 35% 30%, #1b2a44, #0a1020 70%); box-shadow: inset 0 0 0 1.5px var(--hc), 0 0 10px color-mix(in srgb, var(--hc) 45%, transparent), inset 0 -4px 8px rgba(0,0,0,.5); }
-  [data-who="dow"] .bub[aria-pressed="true"] { transform: scale(.88); background: radial-gradient(circle, color-mix(in srgb, var(--hc) 55%, #000), #050810 75%); box-shadow: inset 0 0 0 1.5px var(--hc), inset 0 0 14px var(--hc); }
   @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -532,89 +558,91 @@ function updateBuddy() {
 $("buddyBtn").onclick = () => { haptic("soft"); showTip(1); };
 
 // ---------- антистресс ----------
-function zenGarden(box) {
-  box.innerHTML = `<div class="calm-h"><h2>Сад камней</h2><button id="zenReset">Разровнять песок</button></div>
-    <div class="zen-wrap"><canvas id="zen" aria-label="Песок сада камней: проведите пальцем, чтобы рисовать бороздки"></canvas></div>
-    <p class="hint">Проведи пальцем по песку, как граблями.</p>`;
-  const cv = $("zen"), cx = cv.getContext("2d");
-  const stones = [{ x: .22, y: .38, r: 22 }, { x: .3, y: .62, r: 12 }, { x: .74, y: .55, r: 27 }];
-  let W, H, dpr;
-  const sand = () => {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    cx.fillStyle = "#e9dcc4"; cx.fillRect(0, 0, W, H);
-    for (let i = 0; i < W * H / 9; i++) { cx.fillStyle = Math.random() < .5 ? "rgba(255,255,255,.35)" : "rgba(120,95,60,.12)"; cx.fillRect(Math.random() * W, Math.random() * H, 1, 1); }
-    // ровные бороздки по горизонтали
-    for (let y = 10; y < H; y += 9) groove([[0, y], [W, y]], 1);
-    stones.forEach(stoneRings);
-    stones.forEach(drawStone);
-  };
-  function groove(pts, n) {
-    cx.lineCap = "round"; cx.lineJoin = "round";
-    [["rgba(140,108,66,.42)", 2.4, 0.8], ["rgba(255,250,240,.8)", 1.4, -0.8]].forEach(([c, w, off]) => {
-      cx.strokeStyle = c; cx.lineWidth = w; cx.beginPath();
-      pts.forEach(([x, y], i) => i ? cx.lineTo(x, y + off) : cx.moveTo(x, y + off)); cx.stroke();
-    });
-  }
-  function stoneRings(st) {
-    const x = st.x * W, y = st.y * H;
-    cx.fillStyle = "#e9dcc4"; cx.beginPath(); cx.ellipse(x, y, st.r + 22, (st.r + 22) * .72, 0, 0, 7); cx.fill();
-    for (let k = 1; k <= 3; k++) { const rr = st.r + 4 + k * 6;
-      ["rgba(150,120,80,.35)", "rgba(255,250,240,.75)"].forEach((c, j) => { cx.strokeStyle = c; cx.lineWidth = j ? 1.4 : 2.4;
-        cx.beginPath(); cx.ellipse(x, y + (j ? -0.8 : 0.8), rr, rr * .72, 0, 0, 7); cx.stroke(); }); }
-  }
-  function drawStone(st) {
-    const x = st.x * W, y = st.y * H, g = cx.createRadialGradient(x - st.r * .35, y - st.r * .4, 2, x, y, st.r * 1.1);
-    g.addColorStop(0, "#8d8a85"); g.addColorStop(1, "#45423f");
-    cx.fillStyle = "rgba(60,45,25,.25)"; cx.beginPath(); cx.ellipse(x + 3, y + 4, st.r, st.r * .7, 0, 0, 7); cx.fill();
-    cx.fillStyle = g; cx.beginPath(); cx.ellipse(x, y, st.r, st.r * .72, 0, 0, 7); cx.fill();
-    cx.fillStyle = "rgba(110,140,70,.55)"; cx.beginPath(); cx.ellipse(x - st.r * .2, y - st.r * .45, st.r * .45, st.r * .18, -.3, 0, 7); cx.fill();
-  }
-  let last = null;
-  const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  const swipes = on => { try { on ? tg.enableVerticalSwipes() : tg.disableVerticalSwipes(); } catch {} };
-  cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); last = pos(e); swipes(false); });
-  cv.addEventListener("pointermove", e => {
-    if (!last) return;
-    const p = pos(e), dx = p[0] - last[0], dy = p[1] - last[1], d = Math.hypot(dx, dy);
-    if (d < 3) return;
-    const nx = -dy / d, ny = dx / d;
-    // грабли: 5 зубцов
-    cx.strokeStyle = "#e9dcc4"; cx.lineWidth = 34; cx.lineCap = "round";
-    cx.beginPath(); cx.moveTo(...last); cx.lineTo(...p); cx.stroke();
-    for (let k = -2; k <= 2; k++) groove([[last[0] + nx * k * 6.5, last[1] + ny * k * 6.5], [p[0] + nx * k * 6.5, p[1] + ny * k * 6.5]]);
-    stones.forEach(drawStone);
-    last = p;
+// у неё: пшеница, которая краснеет и смущается
+const WHEAT_SVG = `<svg viewBox="0 0 60 200" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+  <path d="M30 200 C29 160 31 120 30 92" fill="none" stroke="#9c8a3c" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M30 150 C20 140 14 128 12 116 C22 124 28 134 30 146" fill="#a89a4a"/>
+  <path d="M30 128 C40 118 46 108 48 96 C38 104 32 112 30 124" fill="#b0a250"/>
+  <g class="aw" fill="none" stroke-linecap="round">${[0,1,2,3,4,5].map(i => { const y = 36 + i * 9;
+    return `<path d="M23 ${y} L13 ${y - 16}"/><path d="M37 ${y} L47 ${y - 16}"/>`; }).join("")}<path d="M30 24 L30 4"/></g>
+  ${[0,1,2,3,4,5].map(i => { const y = 38 + i * 9;
+    return `<ellipse class="k" cx="23.5" cy="${y}" rx="6" ry="8.5" transform="rotate(-22 23.5 ${y})"/><ellipse class="k" cx="36.5" cy="${y}" rx="6" ry="8.5" transform="rotate(22 36.5 ${y})"/>`; }).join("")}
+  <ellipse class="k" cx="30" cy="30" rx="6.5" ry="9.5"/>
+  <ellipse class="k" cx="30" cy="62" rx="10" ry="14"/>
+  <g class="eye" fill="#4a2e1c"><ellipse cx="26" cy="60" rx="1.6" ry="2.2"/><ellipse cx="34" cy="60" rx="1.6" ry="2.2"/></g>
+  <g class="shy-e" fill="none" stroke="#4a2e1c" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 58 L27.5 60.5 L24 63"/><path d="M36 58 L32.5 60.5 L36 63"/></g>
+  <g class="ck" fill="#e0564a" opacity=".8"><ellipse cx="23" cy="66" rx="3.2" ry="1.8"/><ellipse cx="37" cy="66" rx="3.2" ry="1.8"/></g>
+  <g class="ck" stroke="#c8402d" stroke-width=".9" stroke-linecap="round"><path d="M21 64.5 l1.4 3 M23.4 64.5 l1.4 3 M35.2 64.5 l1.4 3 M37.6 64.5 l1.4 3"/></g>
+  <path d="M28 67.5 Q30 69 32 67.5" fill="none" stroke="#4a2e1c" stroke-width="1.2" stroke-linecap="round"/>
+  <path class="sw" d="M43 50 C41.5 53 41.5 55 43.5 55.4 C45.5 55 45.5 53 43 50 Z" fill="#a7d8f0"/>
+</svg>`;
+const SHY_WORDS = ["ой…", "не смотри…", ">///<", "хи-хи", "ну хватит…", "стесняюсь!", "ааа…", "мне неловко", "ты чего…"];
+function wheatField(box) {
+  const N = 6;
+  box.innerHTML = `<div class="calm-h"><h2>Пшеница</h2></div>
+    <div class="field-w">${Array.from({ length: N }, (_, i) => {
+      const h = [86, 94, 80, 96, 84, 90][i], sp = (3.4 + (i % 3) * .6).toFixed(1), dl = (-i * .7).toFixed(1);
+      return `<button class="wheat" aria-label="Колосок ${i + 1}" style="--h:${h}%;--sp:${sp}s;--dl:${dl}s"><span class="bub"></span>${WHEAT_SVG}</button>`;
+    }).join("")}</div>
+    <p class="hint">Нажми на колосок, он засмущается.</p>`;
+  box.querySelectorAll(".wheat").forEach(w => {
+    let t;
+    w.onclick = () => {
+      haptic("soft");
+      w.querySelector(".bub").textContent = SHY_WORDS[Math.floor(Math.random() * SHY_WORDS.length)];
+      w.classList.add("shy"); clearTimeout(t);
+      t = setTimeout(() => w.classList.remove("shy"), 2600);
+    };
   });
-  const up = () => { last = null; swipes(true); };
-  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
-  $("zenReset").onclick = () => { haptic(); sand(); };
-  requestAnimationFrame(sand);
-  let rw; addEventListener("resize", () => { clearTimeout(rw); rw = setTimeout(sand, 200); });
 }
-function neonPop(box) {
-  const N = 24, cols = ["#3ff0ff", "#ff3df2", "#49f59a", "#ffd23f", "#c77dff", "#5aa9ff"];
-  box.innerHTML = `<div class="calm-h"><h2>Поп-ит</h2><button id="popReset">Сбросить</button></div>
-    <div class="pop-grid" id="popGrid" role="group" aria-label="Поп-ит">${Array.from({ length: N }, (_, i) =>
-      `<button class="bub" aria-pressed="false" aria-label="Пузырь ${i + 1}" style="--hc:${cols[Math.floor(i / 6) % cols.length]}"></button>`).join("")}</div>
-    <p class="hint" id="popHint">Жми на пузыри. Когда лопнут все, они надуются обратно.</p>`;
-  const bubs = [...box.querySelectorAll(".bub")];
-  const reset = () => bubs.forEach((b, i) => setTimeout(() => b.setAttribute("aria-pressed", "false"), i * 25));
-  bubs.forEach(b => b.onclick = () => {
-    const on = b.getAttribute("aria-pressed") !== "true";
-    b.setAttribute("aria-pressed", on); haptic(on ? "medium" : "light");
-    if (bubs.every(x => x.getAttribute("aria-pressed") === "true")) {
-      try { tg.HapticFeedback.notificationOccurred("success"); } catch {}
-      setTimeout(reset, 450);
-    }
-  });
-  $("popReset").onclick = () => { haptic(); reset(); };
+
+// у тебя: видения — вырезанные картинки сами появляются, парят и растворяются. Файлы лежат в корне репозитория.
+const VISIONS = Array.from({ length: 10 }, (_, i) => `v${i + 1}.webp`);
+function visions(box) {
+  box.innerHTML = `<div class="calm-h"><h2>Видения</h2></div><div class="visions" id="vfield"></div>
+    <p class="hint">Видения приходят сами. Ткни в видение, и оно рассыпется.</p>`;
+  const F = $("vfield"), MAX = 3, R = (a, b) => a + Math.random() * (b - a);
+  let bag = [], live = 0, on = true;
+  const pick = () => { const busy = [...F.querySelectorAll(".vis")].map(v => v.dataset.src);
+    if (!bag.length) bag = VISIONS.slice().sort(() => Math.random() - .5);
+    let k = bag.findIndex(x => !busy.includes(x)); if (k < 0) k = 0; return bag.splice(k, 1)[0]; };
+  function spawn() {
+    if (!on || live >= MAX || document.hidden) return;
+    live++;
+    const W = F.clientWidth, H = F.clientHeight, w = W * R(.42, .62);
+    const el = document.createElement("button"); el.className = "vis" + (Math.random() < .5 ? " flick" : "");
+    el.setAttribute("aria-label", "Видение"); el.dataset.src = pick();
+    el.style.width = w + "px"; el.style.left = R(-.1 * w, W - .9 * w) + "px"; el.style.top = R(-.15 * H, H * .55) + "px";
+    el.innerHTML = `<img src="${el.dataset.src}?v=1" alt="" draggable="false">`;
+    F.appendChild(el);
+    const dx = R(-60, 60), dy = R(-40, 40), r0 = R(-8, 8), r1 = r0 + R(-8, 8), dur = R(9000, 13000);
+    const anim = el.animate([
+      { opacity: 0, transform: `translate(0,0) rotate(${r0}deg) scale(.9)`, filter: "blur(10px) hue-rotate(90deg)" },
+      { opacity: .92, transform: `translate(${dx * .2}px,${dy * .2}px) rotate(${r0}deg) scale(1)`, filter: "blur(0) hue-rotate(0deg)", offset: .18 },
+      { opacity: .92, transform: `translate(${dx * .8}px,${dy * .8}px) rotate(${r1}deg) scale(1.02)`, filter: "blur(0) hue-rotate(0deg)", offset: .8 },
+      { opacity: 0, transform: `translate(${dx}px,${dy}px) rotate(${r1}deg) scale(1.08)`, filter: "blur(8px) hue-rotate(-90deg)" },
+    ], { duration: dur, easing: "ease-in-out", fill: "forwards" });
+    const done = () => { if (el.isConnected) { el.remove(); live--; } };
+    anim.onfinish = done;
+    el.onclick = () => {
+      haptic("medium"); anim.pause(); el.onclick = null;
+      el.animate([{ opacity: .95, filter: "blur(0) brightness(1)", transform: getComputedStyle(el).transform },
+        { opacity: 0, filter: "blur(14px) brightness(2.2) hue-rotate(140deg)", transform: getComputedStyle(el).transform + " scale(1.35)" }],
+        { duration: 450, easing: "ease-out", fill: "forwards" }).onfinish = () => { done(); setTimeout(spawn, 600); };
+    };
+  }
+  spawn(); setTimeout(spawn, 1400); setTimeout(spawn, 3200);
+  setInterval(spawn, 2600);
+  // не тратим батарею, когда видения не на экране
+  if ("IntersectionObserver" in window) new IntersectionObserver(es => { on = es[0].isIntersecting; if (on) spawn(); }).observe(F);
 }
+
 if (inTg) {
   $("buddyBtn").innerHTML = `<img class="bob" src="${CHIBI[WHO]}?v=2" alt="" draggable="false">`; $("buddy").hidden = false;
   $("say").innerHTML = WHO === "boss" ? "Загружаю заказы…" : "› Загрузка данных…<span class=\"cur\"></span>";
   const calm = $("calm"); calm.hidden = false;
-  (WHO === "boss" ? zenGarden : neonPop)(calm);
+  (WHO === "boss" ? wheatField : visions)(calm);
 }
 
 // ---------- старт ----------
