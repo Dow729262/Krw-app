@@ -334,6 +334,23 @@
   .mini .nm { font-size: 12.5px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .mini .pr { font: 600 13px/1 var(--num); }
   .mini.out { opacity: .55; }
+
+  /* оформление заказа */
+  .back { display: inline-flex; align-items: center; gap: 4px; padding: 6px 0; color: var(--brand-text); font-weight: 600; font-size: 14px; }
+  .co-sum { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 14px; border-radius: 14px; background: var(--soft); margin-top: 8px; }
+  .co-sum b { font-family: var(--num); font-size: 20px; font-variant-numeric: tabular-nums; }
+  .co h3 { font-size: 16px; margin: 22px 0 10px; }
+  .ship { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .ship button { padding: 14px 6px; border-radius: 14px; background: var(--soft); font-weight: 600; font-size: 14px; line-height: 1.2; transition: background .2s, color .2s, transform .15s; }
+  .ship button[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); }
+  .ship button:active { transform: scale(.96); }
+  .field { display: grid; gap: 6px; margin-top: 14px; animation: fieldIn .25s ease-out; }
+  .field label { font-size: 14px; font-weight: 600; }
+  .field textarea { width: 100%; min-height: 76px; resize: vertical; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); padding: 12px 14px; font: inherit; font-size: 16px; line-height: 1.35; }
+  .field textarea:focus { outline: none; border-color: var(--brand); }
+  .field .hint { font-size: 13px; margin: 0; }
+  @keyframes fieldIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .field { animation: none; } }
 </style>
 </head>
 <body>
@@ -388,7 +405,9 @@
 <script src="ru.js"></script>
 <script>
 const tg = window.Telegram && window.Telegram.WebApp;
-const inTg = !!(tg && tg.initData);
+// Внутри Telegram. Из кнопки «🛍 Shop» под полем ввода initData пустой — но там можно отправить заказ боту (sendData)
+const inTg = !!(tg && (tg.initData || (tg.platform && tg.platform !== "unknown")));
+const canSendOrder = !!(inTg && !tg.initData && typeof tg.sendData === "function");
 if (inTg) {
   document.documentElement.dataset.tg = "1";
   if (tg.colorScheme === "dark") document.documentElement.dataset.dark = "1";
@@ -970,13 +989,86 @@ function openCart() {
     </div>`).join("")}
     <div class="total"><span>Итого · ${n} шт.</span><b>${won(krw)}</b></div>
     <div class="hint" style="text-align:right;font-size:13px">без учёта доставки</div>
-    <div class="actions"><button class="secondary" id="clear">Очистить корзину</button></div>`, "Корзина");
+    <div class="actions"><button class="primary" id="checkout">Оформить заказ</button><button class="secondary" id="clear">Очистить корзину</button></div>`, "Корзина");
   $("sheet").querySelectorAll("[data-d]").forEach(b => b.onclick = () => {
     const c = cart[+b.dataset.i]; c.q += +b.dataset.d;
     if (c.q <= 0) cart.splice(+b.dataset.i, 1);
     saveCart(); render(); haptic(); openCart();
   });
   $("clear").onclick = () => { cart = []; saveCart(); render(); closeSheet(); toast("Корзина очищена"); };
+  $("checkout").onclick = () => { haptic(); openCheckout(); };
+}
+
+// ---------- Оформление заказа ----------
+// Заказ уходит в бот магазина (tg.sendData): бот даёт ему номер и пересылает продавцу.
+const SHIP_WAYS = [
+  ["ozon", "Ozon", "Адрес пункта выдачи Ozon"],
+  ["post", "Почта России", "Индекс, город, улица, дом, квартира"],
+  ["cdek", "СДЭК", "Адрес пункта СДЭК или адрес для курьера"],
+];
+let order = Object.assign({ ship: "", addr: "" }, store.get("shop-order") || {});
+const saveOrder = () => store.set("shop-order", order);
+
+function openCheckout() {
+  sheetProduct = null;
+  const { krw, n } = cartTotals();
+  const sold = cart.some(c => { const p = byId(c.id); return p && p.sold; });
+  const cur = SHIP_WAYS.find(x => x[0] === order.ship);
+  openSheet(`
+    <div class="co">
+      <button class="back" id="coBack">‹ Корзина</button>
+      <p class="p-ru" style="margin-top:2px">Оформление заказа</p>
+      <div class="co-sum"><span>${n} шт.</span><b>${won(krw)}</b></div>
+      ${sold ? '<p class="hint" style="color:var(--red)">В корзине есть распроданные товары — уберите их, чтобы оформить заказ.</p>' : ""}
+      <h3>Способ доставки</h3>
+      <div class="ship" role="group" aria-label="Способ доставки">
+        ${SHIP_WAYS.map(x => `<button data-s="${x[0]}" aria-pressed="${order.ship === x[0]}">${x[1]}</button>`).join("")}
+      </div>
+      ${cur ? `<div class="field">
+        <label for="addr">Адрес доставки</label>
+        <textarea id="addr" rows="3" placeholder="${esc(cur[2])}">${esc(order.addr)}</textarea>
+      </div>` : ""}
+      <div class="sheet-actions" style="grid-template-columns:1fr">
+        <button class="primary" id="coSend">Отправить заказ</button>
+      </div>
+    </div>`, "Оформление заказа", true);
+  const sendBtn = $("coSend");
+  const sync = () => {
+    const ok = !sold && order.ship && order.addr.trim().length >= 5;
+    sendBtn.disabled = !ok;
+    sendBtn.textContent = !order.ship ? "Выберите доставку" : order.addr.trim().length < 5 ? "Укажите адрес доставки" : "Отправить заказ";
+  };
+  sync();
+  $("coBack").onclick = () => openCart();
+  $("sheet").querySelectorAll(".ship button").forEach(b => b.onclick = () => {
+    const first = !order.ship;
+    order.ship = b.dataset.s; saveOrder(); haptic(); openCheckout();
+    const a = $("addr"); if (a && first) a.focus();
+  });
+  const a = $("addr");
+  if (a) a.oninput = () => { order.addr = a.value; saveOrder(); sync(); };
+  sendBtn.onclick = () => {
+    if (canSendOrder) {
+      const data = JSON.stringify({ v: 1, i: cart.map(c => [c.id, c.o || "", c.q]), s: order.ship, a: order.addr.trim().slice(0, 600) });
+      if (new Blob([data]).size > 4096) { toast("Слишком большой заказ — разделите его на два"); return; }
+      haptic("heavy");
+      cart = []; saveCart();
+      tg.sendData(data);          // Telegram закроет магазин, а бот пришлёт номер заказа
+      return;
+    }
+    // Магазин открыт не из кнопки «🛍 Shop» — отправить заказ отсюда Telegram не даст
+    openSheet(`
+      <button class="back" id="coBack2">‹ Назад</button>
+      <p class="p-ru" style="margin-top:2px">Ещё один шаг</p>
+      <p class="hint" style="font-size:15px;line-height:1.45">Заказ отправляется через бота магазина. Откройте магазин кнопкой <b>«🛍 Shop»</b> внизу чата с ботом и нажмите «Оформить заказ» ещё раз — корзина и адрес сохранятся.</p>
+      <div class="sheet-actions" style="grid-template-columns:1fr"><button class="primary" id="toBot">Перейти в бота</button></div>`, "Оформление заказа");
+    $("coBack2").onclick = () => openCheckout();
+    $("toBot").onclick = () => {
+      if (!BOT) { toast("Бот магазина не подключён"); return; }
+      const link = `https://t.me/${BOT}?start=order`;
+      if (inTg && tg.openTelegramLink) { tg.openTelegramLink(link); } else window.open(link, "_blank");
+    };
+  };
 }
 
 loadCatalog();
