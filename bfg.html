@@ -90,6 +90,8 @@
   .char img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; opacity: 0; transition: opacity .35s var(--ease), transform .45s var(--spring); }
   .char img.ld { opacity: 1; }
   .char[aria-pressed="true"] img { transform: scale(1.04); }
+  .char img[src*="badge_"] { object-fit: contain; padding: 4px; }
+  .char img[src*="badges_"] { object-fit: cover; object-position: 50% 55%; }
   .char span { display: flex; align-items: center; justify-content: center; min-height: 2.9em; padding: 4px 6px; font-size: 13px; font-weight: 700; line-height: 1.15; }
   .char[aria-pressed="true"] span { color: var(--brown-d); }
   .char .ok { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; background: var(--brown); color: #fff; font-size: 13px; line-height: 22px;
@@ -261,7 +263,7 @@ function openProduct(id) {
         ? `<div class="chars">${o.values.map((v, i) => `<button class="char" data-k="${o.key}" data-i="${i}" aria-pressed="${sel[o.key] === i}"><i class="ok" aria-hidden="true">✓</i><span class="im"><img src="${esc(pic(v.img))}" alt="" decoding="async"></span><span>${esc(v.label)}</span></button>`).join("")}</div>`
         : `<div class="chips">${o.values.map((v, i) => `<button class="chip" data-k="${o.key}" data-i="${i}" aria-pressed="${sel[o.key] === i}">${esc(v.label)}<small>${v.price ? rub(v.price) : v.add ? "+" + rub(v.add) : "без доплаты"}</small></button>`).join("")}</div>`}</div>`).join("")}
       <div class="buy"><div class="qty"><button id="qm" aria-label="Меньше">−</button><b id="qv" class="num">${q}</b><button id="qp" aria-label="Больше">+</button></div>
-        <button class="primary" id="add">${ready ? "В корзину · " + rub(price * q) : "Выберите персонажа"}</button></div>`;
+        <button class="primary" id="add">${ready ? "В корзину · " + rub(price * q) : "Выберите: " + ((p.opts || []).find(o => sel[o.key] < 0) || { name: "вариант" }).name.toLowerCase()}</button></div>`;
     fadeIn($("sh"));
     $("sh").querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
       if (sel[b.dataset.k] === +b.dataset.i) return;
