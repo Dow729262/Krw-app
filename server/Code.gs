@@ -82,7 +82,12 @@ function doPost(e) {
       const user = checkInitData(body.initData || '', prop('BFG_BOT_TOKEN'));
       if (!user) return out({ ok: false, error: 'Не удалось проверить Telegram. Откройте магазин из бота заново.' });
       const r = createBfgOrder(user, body);
-      return out(r.code ? { ok: true, code: r.code } : { ok: false, error: r.error });
+      return out(r.code ? { ok: true, code: r.code, total: r.total, pay: r.pay } : { ok: false, error: r.error });
+    }
+    if (act === 'bfg_my') {
+      const user = checkInitData(body.initData || '', prop('BFG_BOT_TOKEN'));
+      if (!user) return out({ ok: false, error: 'Не удалось проверить Telegram. Откройте магазин из бота заново.' });
+      return out({ ok: true, orders: (getChat(user.id, 'bfg').orders || []).slice().reverse().map(getOrder).filter(Boolean).map(o => publicView(o)) });
     }
     if (act === 'order' || act === 'my') {
       const user = checkInitData(body.initData || '', prop('BOT_TOKEN'));
@@ -97,8 +102,10 @@ function doPost(e) {
     if (act === 'admin_bfg_save') {
       const cat = cleanCatalog(body.catalog);
       if (!cat) return out({ ok: false, error: 'Каталог не сохранился: проверьте названия и цены' });
+      const before = bfgCatalog();
       saveBfgCatalog(cat);
-      return out({ ok: true, catalog: cat });
+      const sent = announceNew(before, cat);
+      return out({ ok: true, catalog: cat, announced: sent });
     }
     if (act === 'admin_bfg_photo') {
       const url = savePhoto(String(body.data || ''), String(body.name || 'photo'));
@@ -170,7 +177,7 @@ function fillLines(o, items, cat) {
 function orderText(o) {
   const m = x => money(o, x);
   const lines = o.lines.map((l, k) => `${k + 1}. ${l.url ? `<a href="${esc(l.url)}">${esc(l.name)}</a>` : esc(l.name)}${l.opt ? ' (' + esc(l.opt) + ')' : ''} × ${l.q} — ${m(l.price)}`);
-  let t = `${lines.join('\n')}\n\nИтого: ${o.n} шт. · ${m(o.total)}\nДоставка: ${o.ship}\nАдрес доставки: ${esc(o.addr)}`;
+  let t = `${lines.join('\n')}${o.disc ? `\n🎁 ${esc(o.disc.name)}: −${m(o.disc.sum)}` : ''}\n\nИтого: ${o.n} шт. · ${m(o.total)}\nДоставка: ${o.ship}\nАдрес доставки: ${esc(o.addr)}`;
   if (o.rcpt) t += `\nПолучатель: ${esc(o.rcpt.name)}, ${esc(o.rcpt.phone)}`;
   if (o.wish) t += `\nПожелания: ${esc(o.wish)}`;
   return t;
@@ -199,7 +206,7 @@ function setStatus(o, status, track, comment, admin, notify) {
 function logHist(o, h) { o.hist = (o.hist || []).concat([{ t: now(), ...h }]).slice(-40); }
 
 function publicView(o) {
-  return { code: o.code, t: o.t, status: o.status, track: o.track, ship: o.ship, addr: o.addr, total: o.total, n: o.n,
+  return { code: o.code, t: o.t, status: o.status, track: o.track, ship: o.ship, addr: o.addr, total: o.total, n: o.n, disc: o.disc, shop: o.shop,
            lines: o.lines, hist: (o.hist || []).filter(h => h.s).map(h => ({ t: h.t, s: h.s, c: h.c })) };
 }
 function adminView(o) { return { ...o, items: undefined }; }
@@ -563,7 +570,8 @@ function bfgUrl() { return `${PAGES}bfg.html?v=${Utilities.formatDate(new Date()
 function bfgKb() { return { inline_keyboard: [[{ text: '🛍 Открыть магазин', web_app: { url: bfgUrl() } }]] }; }
 const BFG_HELP = 'Это магазин <b>BFG GROUP</b>: акриловые фигурки, чиби, брелоки и открытки от наших художников.\n\n' +
   '🛍 Откройте магазин кнопкой ниже, выберите товары и оформите заказ. Статус заказа я буду присылать сюда.\n' +
-  '💬 Вопрос по заказу — просто напишите сообщение, я передам продавцу.';
+  '💬 Вопрос по заказу или чек об оплате — просто пришлите сюда, я передам продавцу.\n' +
+  '🆕 Присылаю новинки (выключить или включить — /new).';
 
 function handleBfgMessage(msg) {
   if (msg.chat.type !== 'private') return;
@@ -572,6 +580,10 @@ function handleBfgMessage(msg) {
   if (cmd === '/start') { chat.seen = 1; saveChat(id, chat, 'bfg'); return sendVia(tgB, id, 'Привет! ' + BFG_HELP, bfgKb()); }
   if (cmd === '/help') return sendVia(tgB, id, BFG_HELP, bfgKb());
   if (cmd === '/myid') return sendVia(tgB, id, `Ваш id: <code>${id}</code>`);
+  if (cmd === '/new') {
+    chat.new = chat.new === false; saveChat(id, chat, 'bfg');
+    return sendVia(tgB, id, chat.new ? '🆕 Буду присылать новинки BFG GROUP.' : '🔕 Новинки выключены. Включить снова — /new.');
+  }
   if (chat.order && !text.startsWith('/')) {
     relayToAdmins(msg, chat.order, prop('BFG_BOT_TOKEN'));
     const o = getOrder(chat.order);
@@ -616,18 +628,23 @@ function createBfgOrder(user, body) {
     lines.push({ id: p.id, name: p.name, opt: opt.join(' · '), params, by: p.by || '', q, price: price * q, th: imgUrl(it.th || p.img) });
   }
   if (!lines.length) return { error: 'Корзина пуста' };
+  const disc = dealDiscount(cat, lines);
+  if (disc) total -= disc.sum;
   const code = nextNumber();
   const o = { code, shop: 'bfg', chat: user.id, user: { id: user.id, first_name: user.first_name, last_name: user.last_name, username: user.username },
-              ship, addr, rcpt, wish: String(body.note || '').trim().slice(0, 500) || undefined, lines, total, n,
+              ship, addr, rcpt, wish: String(body.note || '').trim().slice(0, 500) || undefined, lines, total, n, disc: disc || undefined,
               t: now(), status: 'new', track: '', hist: [{ t: now(), s: 'new' }] };
   saveOrder(o);
-  const chat = getChat(user.id, 'bfg'); chat.order = code; chat.orders = (chat.orders || []).concat(code).slice(-50); saveChat(user.id, chat, 'bfg');
+  const chat = getChat(user.id, 'bfg'); chat.seen = 1; chat.order = code; chat.orders = (chat.orders || []).concat(code).slice(-50); saveChat(user.id, chat, 'bfg');
   const text = orderText(o);
   toAdmins(`${BFG_TAG}🧾 <b>Новый заказ №${code}</b>\nПокупатель: ${who(o.user)}\n\n${text}\n\n` +
     '↩️ Ответьте на это сообщение (свайп влево), чтобы написать покупателю. Он увидит только номер заказа.', adminOpenKb(code));
-  sendVia(tgB, user.id, `✅ <b>Заказ №${code} принят!</b>\n\n${text}\n\nСтатус заказа я буду присылать сюда. Вопрос продавцу — нажмите кнопку или просто напишите сообщение.`,
+  const pay = String(cat.pay || '').trim();
+  sendVia(tgB, user.id, `✅ <b>Заказ №${code} принят!</b>\n\n${text}` +
+    (pay ? `\n\n💳 <b>Оплата · ${rub(total)}</b>\n${esc(pay)}\n\n📎 После оплаты пришлите сюда скриншот или чек — я передам продавцу.` : '') +
+    '\n\nСтатус заказа я буду присылать сюда. Вопрос продавцу — нажмите кнопку или просто напишите сообщение.',
     { inline_keyboard: [[{ text: '💬 Написать продавцу', callback_data: 'ask:' + code }]] });
-  return { code };
+  return { code, total, pay };
 }
 
 // картинка: имя файла из репозитория (bfg-….webp) или полная ссылка (фото из Google Drive)
@@ -669,11 +686,15 @@ function cleanCatalog(c) {
       })).filter(v => v.label)
     })).filter(g => g.values.length);
     return { id, cat: str(p.cat, 30), name: str(p.name, 80), img: str(p.img, 300), sub: str(p.sub, 60) || undefined, by: str(p.by, 60) || undefined,
+             author: str(p.author, 40) || undefined, note: str(p.note, 120) || undefined,
              price: num(p.price) || undefined, hidden: p.hidden ? true : undefined, opts: opts.length ? opts : undefined };
   });
   if (products.some(p => !p.name || !(p.price || (p.opts || []).some(g => g.values.some(v => v.price))))) return null;
   const authors = (Array.isArray(c.authors) ? c.authors : []).slice(0, 20).map(a => ({ name: str(a.name, 40), img: str(a.img, 300) })).filter(a => a.name);
-  return { cats, authors, products };
+  const deals = (Array.isArray(c.deals) ? c.deals : []).slice(0, 10).map(d => ({
+    name: str(d.name, 80), ids: (Array.isArray(d.ids) ? d.ids : []).map(x => str(x, 40)).filter(Boolean).slice(0, 50), n: Math.max(2, Math.min(50, num(d.n))), total: num(d.total)
+  })).filter(d => d.name && d.ids.length && d.total);
+  return { cats, authors, products, deals, pay: str(c.pay, 1000) || undefined };
 }
 
 // фото товара: из админки приходит уже сжатая картинка; кладём в папку на Google Drive, доступ — по ссылке
@@ -691,4 +712,39 @@ function savePhoto(dataUrl, name) {
   const file = bfgFolder().createFile(Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], name.replace(/[^\wа-яё -]/gi, '').slice(0, 40) + '.' + ext));
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return `https://lh3.googleusercontent.com/d/${file.getId()}=w1000`;
+}
+
+// «N любых за X ₽»: считаем по самым дешёвым подходящим штукам, чтобы покупатель всегда выигрывал честно
+function dealDiscount(cat, lines) {
+  let best = null;
+  (cat.deals || []).forEach(d => {
+    const units = [];
+    lines.forEach(l => { if (d.ids.includes(l.id)) for (let i = 0; i < l.q; i++) units.push(l.price / l.q); });
+    const packs = Math.floor(units.length / d.n);
+    if (!packs) return;
+    units.sort((a, b) => b - a);
+    const full = units.slice(0, packs * d.n).reduce((a, b) => a + b, 0), sum = Math.round(full - packs * d.total);
+    if (sum > 0 && (!best || sum > best.sum)) best = { name: d.name + (packs > 1 ? ` × ${packs}` : ''), sum };
+  });
+  return best;
+}
+
+// новые (или снова показанные) товары — подписчикам бота BFG
+function announceNew(before, after) {
+  if (!prop('BFG_BOT_TOKEN')) return 0;
+  const was = {}; (before.products || []).forEach(p => was[p.id] = !p.hidden);
+  const fresh = after.products.filter(p => !p.hidden && !was[p.id]);
+  if (!fresh.length) return 0;
+  const minP = p => p.price || Math.min(...(p.opts || []).flatMap(g => g.values.map(v => v.price || Infinity)));
+  const text = '🆕 <b>Новинки в BFG GROUP</b>\n' + fresh.slice(0, 8).map(p => `• ${esc(p.name)}${p.sub ? ' · ' + esc(p.sub) : ''} — ${p.price ? '' : 'от '}${rub(minP(p))}`).join('\n') +
+    (fresh.length > 8 ? `\n…и ещё ${fresh.length - 8}` : '') + '\n\nВыключить такие сообщения — /new';
+  const all = PropertiesService.getScriptProperties().getProperties();
+  let n = 0;
+  Object.keys(all).filter(k => k.startsWith('cb:')).forEach(k => {
+    let c; try { c = JSON.parse(all[k]); } catch (e) { return; }
+    if (c.new === false || !c.seen) return;
+    const r = sendVia(tgB, k.slice(3), text, bfgKb());
+    if (r === false) { c.new = false; setProp(k, JSON.stringify(c)); } else n++;
+  });
+  return n;
 }

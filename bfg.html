@@ -118,6 +118,28 @@
   .field input, .field textarea { width: 100%; padding: 12px 14px; border-radius: 12px; border: 0; box-shadow: inset 0 0 0 1.5px var(--line); background: #fff; font: inherit; font-size: 16px; color: var(--ink); }
   .field textarea { min-height: 70px; resize: vertical; }
   .err { margin-top: 6px; font-size: 13px; color: var(--bad); font-weight: 700; }
+  .myb { position: absolute; right: 14px; top: calc(14px + env(safe-area-inset-top)); display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px;
+    background: rgba(255,255,255,.16); color: #fff; font-size: 13px; font-weight: 700; }
+  .myb:active { transform: scale(.94); }
+  .disc { display: flex; justify-content: space-between; margin-top: 10px; padding: 8px 12px; border-radius: 10px; background: #eef3e6; color: var(--ok); font-weight: 700; font-size: 14px; }
+  .hint-deal { margin-top: 10px; padding: 8px 12px; border-radius: 10px; background: var(--soft); font-size: 13px; color: var(--brown-d); font-weight: 600; }
+  .p .tagd { position: absolute; left: 8px; top: 8px; padding: 3px 8px; border-radius: 8px; background: var(--brown); color: #fff; font-size: 11px; font-weight: 700; }
+  .p .ph { position: relative; }
+  .pay { text-align: left; margin-top: 16px; padding: 14px; border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--line); }
+  .pay h4 { margin: 0 0 6px; font-size: 14px; }
+  .pay p { margin: 0; white-space: pre-wrap; font-size: 15px; }
+  .pay .row { display: flex; gap: 8px; margin-top: 12px; }
+  .ghost { flex: 1; min-height: 44px; border-radius: 12px; background: var(--soft); font-weight: 700; font-size: 14px; }
+  .ord { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .ord .h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .ord .h b { font-size: 16px; }
+  .ord .st { display: inline-block; margin-top: 4px; padding: 3px 10px; border-radius: 999px; background: var(--soft); font-size: 13px; font-weight: 700; color: var(--brown-d); }
+  .ord .st.done { background: #eef3e6; color: var(--ok); } .ord .st.cancel { background: #f6e5e1; color: var(--bad); }
+  .ord .it { margin-top: 8px; font-size: 13px; color: var(--hint); }
+  .ord .tr { margin-top: 6px; font-size: 13px; }
+  .au { display: block; border-radius: 10px; overflow: hidden; box-shadow: 0 6px 16px -10px rgba(80,55,30,.4); transition: transform .22s var(--spring); }
+  .au:active { transform: scale(.96); }
+  .au.on { box-shadow: 0 0 0 3px var(--brown); }
   .done { text-align: center; padding: 20px 6px 6px; }
   .done .mono { width: 92px; height: 92px; }
   .done h3 { margin-top: 16px; }
@@ -155,6 +177,7 @@
 </head>
 <body>
 <header class="top">
+  <button class="myb" id="myBtn" aria-label="Мои заказы"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Мои заказы</button>
   <div class="mono"><i></i></div>
   <h1>BFG GROUP</h1>
   <p>Фигурки, брелоки и открытки от наших художников</p>
@@ -182,7 +205,7 @@ const haptic = k => { try { tg.HapticFeedback.impactOccurred(k || "light"); } ca
 const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 10 || h >= 20) ? b : c; };
 
 // ---------- каталог: его отдаёт сервер, а правится он в админке, в разделе «Товары» ----------
-let CATS = [], P = [], AUTHORS = [];
+let CATS = [], P = [], AUTHORS = [], DEALS = [], PAY = "", AUTH = "";
 const pic = n => !n ? "" : /^https?:/.test(n) ? n : `bfg-${n}.webp`;
 const minPrice = p => p.price || Math.min(...((p.opts || []).find(o => o.values.some(v => v.price)) || { values: [{ price: 0 }] }).values.map(v => v.price || Infinity));
 const sizeLike = p => (p.opts || []).some(o => o.values.some(v => v.price));
@@ -197,12 +220,28 @@ async function loadCatalog() {
   if (!c) { $("main").innerHTML = `<div class="empty"><h3>Не удалось загрузить товары</h3><p>Проверьте интернет и откройте магазин заново.</p></div>`; return; }
   CATS = [["all", "Все"], ...c.cats, ...(c.authors && c.authors.length ? [["authors", "Авторы"]] : [])];
   P = c.products.filter(p => !p.hidden && CATS.some(k => k[0] === p.cat));
-  AUTHORS = c.authors || [];
+  AUTHORS = c.authors || []; DEALS = c.deals || []; PAY = c.pay || "";
   // в корзине могли остаться товары, которые убрали или переоценили
   cart = cart.filter(l => { const p = P.find(x => x.id === l.id); if (!p) return false; l.sel = l.sel || {};
     const ok = (p.opts || []).every(o => o.values[l.sel[o.key]]); if (ok) { l.price = priceOf(p, l.sel); l.opts = selText(p, l.sel); l.name = p.name; } return ok; });
   saveCart(); drawTabs(); drawMain();
 }
+
+// «5 любых за 200 ₽» — считаем так же, как сервер
+function deal() {
+  let best = null;
+  DEALS.forEach(d => {
+    const units = [];
+    cart.forEach(l => { if (d.ids.includes(l.id)) for (let i = 0; i < l.q; i++) units.push(l.price); });
+    const packs = Math.floor(units.length / d.n); if (!packs) return;
+    units.sort((a, b) => b - a);
+    const sum = Math.round(units.slice(0, packs * d.n).reduce((a, b) => a + b, 0) - packs * d.total);
+    if (sum > 0 && (!best || sum > best.sum)) best = { name: d.name + (packs > 1 ? ` × ${packs}` : ""), sum };
+  });
+  return best;
+}
+const cartSum = () => cart.reduce((a, l) => a + l.q * l.price, 0) - ((deal() || {}).sum || 0);
+const dealOf = id => DEALS.find(d => d.ids.includes(id));
 
 // ---------- корзина (живёт в памяти и в Telegram на этом устройстве) ----------
 let cart = [];
@@ -215,7 +254,7 @@ const priceOf = (p, sel) => {
 };
 const selText = (p, sel) => (p.opts || []).map(o => `${o.name}: ${o.values[sel[o.key]].label}`).join(" · ");
 function drawBar() {
-  const n = cart.reduce((a, l) => a + l.q, 0), s = cart.reduce((a, l) => a + l.q * l.price, 0);
+  const n = cart.reduce((a, l) => a + l.q, 0), s = cartSum();
   $("barSum").textContent = rub(s); $("barCnt").textContent = `${n} ${plural(n, "товар", "товара", "товаров")}`;
   $("bar").classList.toggle("on", n > 0);
 }
@@ -224,17 +263,20 @@ function drawBar() {
 let cat = "all";
 function drawTabs() {
   $("tabs").innerHTML = CATS.map(([k, l]) => `<button class="tab" data-k="${k}" aria-pressed="${k === cat}">${l}</button>`).join("");
-  $("tabs").querySelectorAll(".tab").forEach(b => b.onclick = () => { cat = b.dataset.k; haptic(); drawTabs(); drawMain(); scrollTo({ top: $("tabs").offsetTop, behavior: "smooth" }); });
+  $("tabs").querySelectorAll(".tab").forEach(b => b.onclick = () => { cat = b.dataset.k; if (cat !== "authors") AUTH = ""; haptic(); drawTabs(); drawMain(); scrollTo({ top: $("tabs").offsetTop, behavior: "smooth" }); });
 }
-const card = p => `<button class="p" data-id="${esc(p.id)}"><div class="ph"><img src="${esc(pic(p.img))}" alt="" loading="lazy"></div>
+const card = p => `<button class="p" data-id="${esc(p.id)}"><div class="ph"><img src="${esc(pic(p.img))}" alt="" loading="lazy">${dealOf(p.id) ? `<span class="tagd">${esc(dealOf(p.id).n)} за ${esc(dealOf(p.id).total)} ₽</span>` : ""}</div>
   <div class="tx"><b>${esc(p.name)}</b><small>${esc(p.sub || "")}</small><div class="pr num">${sizeLike(p) ? "от " : ""}${rub(minPrice(p))}</div></div></button>`;
 function drawMain() {
-  const sec = (k, title) => { const list = P.filter(p => p.cat === k); return list.length ? `<div class="sec-h"><h2>${title}</h2><span>${list.length} ${plural(list.length, "товар", "товара", "товаров")}</span></div><div class="grid">${list.map(card).join("")}</div>` : ""; };
+  const sec = (k, title) => { const list = P.filter(p => p.cat === k && (!AUTH || p.author === AUTH)); return list.length ? `<div class="sec-h"><h2>${title}</h2><span>${list.length} ${plural(list.length, "товар", "товара", "товаров")}</span></div><div class="grid">${list.map(card).join("")}</div>` : ""; };
   const authors = `<div class="sec-h"><h2>Авторы</h2><span>кто рисует</span></div>
-    <div class="authors">${AUTHORS.map(a => `<img src="${esc(pic(a.img))}" alt="Карточка автора ${esc(a.name)}">`).join("")}</div>
-    <p class="note">У каждого товара свой автор дизайна.</p>`;
+    <div class="authors">${AUTHORS.map(a => `<button class="au${AUTH === a.name ? " on" : ""}" data-au="${esc(a.name)}" aria-label="Работы автора ${esc(a.name)}"><img src="${esc(pic(a.img))}" alt=""></button>`).join("")}</div>
+    <p class="note">${AUTH ? `Показаны работы автора ${esc(AUTH)}. <a href="#" id="auAll" style="color:var(--brown-d);font-weight:700">Показать все</a>` : "Нажмите на автора, чтобы увидеть его работы."}</p>`;
+  const byAuthor = AUTH ? CATS.filter(([k]) => k !== "all" && k !== "authors").map(([k, l]) => sec(k, l)).join("") || `<div class="empty"><p>У ${esc(AUTH)} пока нет товаров в магазине.</p></div>` : "";
   $("main").innerHTML = cat === "all" ? CATS.filter(([k]) => k !== "all" && k !== "authors").map(([k, l]) => sec(k, l)).join("") + (AUTHORS.length ? authors : "")
-    : cat === "authors" ? authors : sec(cat, CATS.find(c => c[0] === cat)[1]);
+    : cat === "authors" ? authors + byAuthor : sec(cat, CATS.find(c => c[0] === cat)[1]);
+  $("main").querySelectorAll(".au").forEach(b => b.onclick = () => { AUTH = AUTH === b.dataset.au ? "" : b.dataset.au; haptic(); drawMain(); });
+  if ($("auAll")) $("auAll").onclick = e => { e.preventDefault(); AUTH = ""; drawMain(); };
   $("main").querySelectorAll(".grid").forEach(g => g.querySelectorAll(".p").forEach((p, i) => p.style.setProperty("--i", Math.min(i, 8))));
   $("main").querySelectorAll(".p").forEach(b => b.onclick = () => { haptic(); openProduct(b.dataset.id); });
 }
@@ -258,7 +300,8 @@ function openProduct(id) {
     const ready = (p.opts || []).every(o => sel[o.key] >= 0), price = ready ? priceOf(p, sel) : minPrice(p);
     const charSel = (p.opts || []).find(o => o.type === "chars" && sel[o.key] >= 0);
     $("sh").innerHTML = `<div class="hero"><img id="heroImg" src="${esc(pic(charSel ? charSel.values[sel[charSel.key]].img : p.img))}" alt=""></div>
-      <h3>${esc(p.name)}</h3><div class="meta">${esc(p.sub || "")}${p.by ? (p.sub ? " · " : "") + "дизайн " + esc(p.by) : ""}</div>
+      <h3>${esc(p.name)}</h3><div class="meta">${esc([p.sub, p.author && "автор " + p.author, p.by && "дизайн " + p.by].filter(Boolean).join(" · "))}</div>
+      ${dealOf(p.id) ? `<div class="hint-deal">🎁 ${esc(dealOf(p.id).name)} — можно разных, скидка посчитается в корзине</div>` : p.note ? `<div class="hint-deal">${esc(p.note)}</div>` : ""}
       ${(p.opts || []).map(o => `<div class="opt"><h4>${o.name}${o.type === "chars" && sel[o.key] < 0 ? " — выберите" : ""}</h4>${o.type === "chars"
         ? `<div class="chars">${o.values.map((v, i) => `<button class="char" data-k="${o.key}" data-i="${i}" aria-pressed="${sel[o.key] === i}"><i class="ok" aria-hidden="true">✓</i><span class="im"><img src="${esc(pic(v.img))}" alt="" decoding="async"></span><span>${esc(v.label)}</span></button>`).join("")}</div>`
         : `<div class="chips">${o.values.map((v, i) => `<button class="chip" data-k="${o.key}" data-i="${i}" aria-pressed="${sel[o.key] === i}">${esc(v.label)}<small>${v.price ? rub(v.price) : v.add ? "+" + rub(v.add) : "без доплаты"}</small></button>`).join("")}</div>`}</div>`).join("")}
@@ -289,10 +332,11 @@ function openProduct(id) {
 function openCart() {
   const draw = () => {
     if (!cart.length) { $("sh").innerHTML = `<div class="empty"><h3>Корзина пуста</h3><p>Загляните в каталог, там много красивого.</p></div>`; return; }
-    const s = cart.reduce((a, l) => a + l.q * l.price, 0);
+    const s = cartSum();
     $("sh").innerHTML = `<h3>Корзина</h3>${cart.map((l, i) => `<div class="line"><img src="${esc(pic(l.img))}" alt="" decoding="async">
         <div><b>${esc(l.name)}</b><small>${esc(l.opts || "")}</small><div class="qty"><button data-m="${i}" aria-label="Меньше">−</button><b class="num">${l.q}</b><button data-p="${i}" aria-label="Больше">+</button></div></div>
         <div class="pr num">${rub(l.q * l.price)}</div></div>`).join("")}
+      ${deal() ? `<div class="disc"><span>🎁 ${esc(deal().name)}</span><span class="num">−${rub(deal().sum)}</span></div>` : DEALS.map(d => { const k = cart.filter(l => d.ids.includes(l.id)).reduce((a, l) => a + l.q, 0); return k && k < d.n ? `<div class="hint-deal">Добавьте ещё ${d.n - k} — и будет ${esc(d.name)}</div>` : ""; }).join("")}
       <div class="sum"><span>Итого</span><span class="num">${rub(s)}</span></div>
       <div class="buy"><button class="primary" id="toCheckout">Оформить заказ</button></div>`;
     $("sh").querySelectorAll("[data-m]").forEach(b => b.onclick = () => { const l = cart[b.dataset.m]; l.q--; if (!l.q) cart.splice(b.dataset.m, 1); haptic(); saveCart(); draw(); });
@@ -306,7 +350,7 @@ $("barGo").onclick = () => { haptic(); openCart(); };
 function openCheckout() {
   let ship = "", f = {};
   try { f = JSON.parse(localStorage.getItem("bfg-order") || "{}"); ship = f.ship || ""; } catch {}
-  const s = cart.reduce((a, l) => a + l.q * l.price, 0);
+  const s = cartSum();
   const draw = () => {
     $("sh").innerHTML = `<h3>Оформление</h3><div class="meta">${cart.reduce((a, l) => a + l.q, 0)} шт. на <b class="num">${rub(s)}</b></div>
       <div class="opt"><h4>Способ доставки</h4><div class="chips">${SHIP.map(([k, l]) => `<button class="chip" data-s="${k}" aria-pressed="${ship === k}">${l}</button>`).join("")}</div></div>
@@ -327,23 +371,49 @@ function openCheckout() {
     const btn = $("send"); btn.disabled = true; btn.textContent = "Отправляем…";
     const order = { action: "bfg_order", initData: tg ? tg.initData : "", ship, name: f.name, phone: f.phone, addr: f.addr, note: f.note,
       lines: cart.map(l => ({ id: l.id, sel: l.sel, q: l.q })) };
-    let code;
+    let code, total = s, pay = PAY;
     try {
       if (inTg) {
         const r = await (await fetch(ORDER_API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(order) })).json();
         if (!r.ok) throw new Error(r.error || "Не получилось отправить");
-        code = r.code;
+        code = r.code; if (r.total) total = r.total; if (r.pay != null) pay = r.pay;
       } else throw new Error("Откройте магазин из Telegram, через бота @BFGgroup82_bot");
     } catch (e) { btn.disabled = false; btn.textContent = "Отправить заказ"; $("err").textContent = e.name === "TimeoutError" || e instanceof TypeError ? "Нет связи с сервером, попробуйте ещё раз" : e.message; return; }
     try { tg.HapticFeedback.notificationOccurred("success"); } catch {}
     cart = []; saveCart();
     $("sh").innerHTML = `<div class="done"><div class="mono"><i></i></div><h3>Заказ №${esc(code)} принят</h3>
-      <p class="meta">Мы напишем вам в этом чате, когда подтвердим заказ. Статус будет приходить сюда же.</p>
+      <p class="meta">Статус заказа будет приходить в чат с ботом. Посмотреть его можно и здесь, в «Моих заказах».</p>
+      ${pay ? `<div class="pay"><h4>💳 Оплата · <span class="num">${rub(total)}</span></h4><p>${esc(pay)}</p>
+        <p class="meta" style="margin-top:8px">После оплаты пришлите скриншот или чек боту — он передаст продавцу.</p>
+        <div class="row"><button class="ghost" id="cpPay">Скопировать</button><button class="ghost" id="chk">Отправить чек</button></div></div>` : ""}
       <div class="buy"><button class="primary" id="ok">Готово</button></div></div>`;
     $("ok").onclick = close;
+    if ($("cpPay")) $("cpPay").onclick = async () => { try { await navigator.clipboard.writeText(pay); toast("Реквизиты скопированы"); } catch { toast("Выделите текст и скопируйте"); } };
+    if ($("chk")) $("chk").onclick = () => { haptic(); try { tg.openTelegramLink("https://t.me/BFGgroup82_bot"); tg.close(); } catch { location.href = "https://t.me/BFGgroup82_bot"; } };
   }
   draw(); $("sheet").scrollTop = 0;
 }
+
+// ---------- мои заказы ----------
+const ST = { new: ["Принят", ""], paid: ["Оплачен", ""], make: ["Изготавливается", ""], bought: ["Выкуплен", ""], sent: ["Отправлен", ""], done: ["Доставлен", "done"], cancel: ["Отменён", "cancel"] };
+async function openMy() {
+  $("sh").innerHTML = `<h3>Мои заказы</h3><div class="empty"><p>Загружаю…</p></div>`; open(); $("sheet").scrollTop = 0; try { tg.BackButton.show(); } catch {}
+  let list;
+  try {
+    if (!inTg) throw new Error("Откройте магазин из Telegram, чтобы увидеть заказы");
+    const r = await (await fetch(ORDER_API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ action: "bfg_my", initData: tg.initData }), signal: AbortSignal.timeout(20000) })).json();
+    if (!r.ok) throw new Error(r.error || "Не удалось загрузить");
+    list = r.orders;
+  } catch (e) { $("sh").innerHTML = `<h3>Мои заказы</h3><div class="empty"><p>${esc(e.name === "TimeoutError" || e instanceof TypeError ? "Нет связи с сервером, попробуйте ещё раз" : e.message)}</p></div>`; return; }
+  const when = t => new Date(t * 1000).toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+  $("sh").innerHTML = `<h3>Мои заказы</h3>` + (list.length ? list.map(o => `<div class="ord">
+      <div class="h"><b>№${esc(o.code)}</b><span class="meta">${when(o.t)} · <span class="num">${rub(o.total)}</span></span></div>
+      <span class="st ${(ST[o.status] || [])[1] || ""}">${esc((ST[o.status] || [o.status])[0])}</span>
+      <div class="it">${(o.lines || []).map(l => `${esc(l.name)}${l.opt ? " (" + esc(l.opt) + ")" : ""} × ${l.q}`).join("<br>")}${o.disc ? `<br>🎁 ${esc(o.disc.name)}` : ""}</div>
+      ${o.track ? `<div class="tr">Трек ${esc(o.ship)}: <b>${esc(o.track)}</b></div>` : ""}</div>`).join("")
+    : `<div class="empty"><p>Заказов пока нет. Самое время что-нибудь выбрать ✨</p></div>`);
+}
+$("myBtn").onclick = () => { haptic(); openMy(); };
 
 document.addEventListener("pointerdown", e => {
   const b = e.target.closest(".p, .tab, .chip, .char, .primary, .bar button");
