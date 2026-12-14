@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BFG GROUP — магазин</title>
+<meta name="claude:search" content="Магазин мерча BFG GROUP в Telegram: акриловые фигурки, чиби-фигурки, брелоки и открытки. Каталог с выбором размера, акрила и персонажа, корзина и оформление заказа с доставкой. Коричнево-кремовый стиль с монограммой BFG.">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Ruslan+Display&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #efe8dd; --paper: #faf6ef; --card: #fffdf9; --brown: #8a6d52; --brown-d: #6e5540; --ink: #2e221a; --hint: #8d7d6c;
+    --line: #e3d7c6; --soft: #f1e9dd; --ok: #4f7a3a; --bad: #b3452f;
+    --title: "Ruslan Display", Georgia, serif; --r: 14px;
+  }
+  * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body { font: 500 15px/1.45 "Manrope", -apple-system, system-ui, sans-serif; padding-bottom: calc(96px + env(safe-area-inset-bottom)); overflow-x: clip; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--brown); outline-offset: 2px; }
+  img { display: block; max-width: 100%; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* шапка как на ваших карточках: коричневая полоса и монограмма в круге */
+  .top { position: relative; background: var(--brown); color: #fff; padding: 18px 18px 44px; text-align: center; }
+  .top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 14px; height: 4px; background: var(--bg); box-shadow: 0 -8px 0 var(--brown); }
+  .top h1 { margin: 6px 0 0; font: 400 34px/1 var(--title); letter-spacing: .04em; }
+  .top p { margin: 6px 0 0; font-size: 13px; opacity: .85; }
+  .mono { width: 76px; height: 76px; margin: 0 auto; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 0 0 4px var(--brown-d); }
+  .mono i { width: 50px; height: 54px; background: var(--ink); -webkit-mask: url(bfg-mono.png) center / contain no-repeat; mask: url(bfg-mono.png) center / contain no-repeat; }
+
+  .tabs { position: sticky; top: 0; z-index: 5; display: flex; gap: 6px; overflow-x: auto; padding: 10px 14px; background: color-mix(in srgb, var(--bg) 92%, transparent);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: none; padding: 9px 14px; border-radius: 999px; font-size: 14px; font-weight: 700; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); transition: background .2s, color .2s; }
+  .tab[aria-pressed="true"] { background: var(--brown); color: #fff; box-shadow: none; }
+
+  main { padding: 4px 14px 0; }
+  .sec-h { display: flex; align-items: baseline; justify-content: space-between; margin: 18px 2px 10px; }
+  .sec-h h2 { margin: 0; font: 400 21px/1.1 var(--title); color: var(--brown-d); }
+  .sec-h span { font-size: 13px; color: var(--hint); }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .p { display: flex; flex-direction: column; text-align: left; border-radius: var(--r); background: var(--card); overflow: hidden; box-shadow: 0 1px 0 var(--line), 0 6px 16px -10px rgba(80,55,30,.35);
+    transition: transform .2s cubic-bezier(.3,1.4,.5,1); }
+  .p:active { transform: scale(.97); }
+  .p .ph { aspect-ratio: 3 / 4; background: var(--soft); overflow: hidden; }
+  .p .ph img { width: 100%; height: 100%; object-fit: cover; }
+  .p .tx { padding: 9px 11px 11px; }
+  .p b { display: block; font-size: 14px; line-height: 1.25; font-weight: 700; }
+  .p small { display: block; margin-top: 2px; font-size: 12px; color: var(--hint); }
+  .p .pr { margin-top: 6px; font-weight: 800; color: var(--brown-d); }
+
+  .authors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .authors img { border-radius: 10px; box-shadow: 0 6px 16px -10px rgba(80,55,30,.4); }
+  .note { margin: 10px 2px 0; font-size: 13px; color: var(--hint); }
+
+  /* корзина внизу */
+  .bar { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 10; display: flex; align-items: center; gap: 12px;
+    padding: 12px 14px 12px 18px; border-radius: 16px; background: var(--ink); color: #fff; box-shadow: 0 12px 30px -10px rgba(40,25,15,.6);
+    transform: translateY(140%); transition: transform .35s cubic-bezier(.3,1.3,.5,1); }
+  .bar.on { transform: none; }
+  .bar .c { flex: 1; font-size: 14px; }
+  .bar .c b { display: block; font-size: 16px; }
+  .bar button { padding: 11px 16px; border-radius: 12px; background: var(--brown); font-weight: 800; }
+
+  /* шторки */
+  .scrim { position: fixed; inset: 0; z-index: 20; background: rgba(30,20,12,.45); opacity: 0; pointer-events: none; transition: opacity .3s; }
+  .scrim.on { opacity: 1; pointer-events: auto; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-height: 94dvh; overflow-y: auto; overscroll-behavior: contain; background: var(--paper);
+    border-radius: 20px 20px 0 0; padding: 8px 16px calc(20px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .42s cubic-bezier(.3,1.2,.5,1); }
+  .sheet.on { transform: none; }
+  .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 10px; }
+  .x { position: absolute; right: 12px; top: 10px; width: 36px; height: 36px; border-radius: 50%; background: var(--soft); font-size: 20px; line-height: 1; }
+  .hero { border-radius: 14px; overflow: hidden; background: var(--soft); }
+  .hero img { width: 100%; max-height: 52dvh; object-fit: contain; margin: 0 auto; transition: opacity .2s; }
+  .sheet h3 { margin: 14px 0 2px; font: 400 23px/1.15 var(--title); color: var(--ink); }
+  .meta { font-size: 13px; color: var(--hint); }
+  .opt { margin-top: 16px; }
+  .opt h4 { margin: 0 0 8px; font-size: 13px; color: var(--hint); font-weight: 700; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { padding: 10px 14px; border-radius: 12px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--line); font-weight: 700; font-size: 14px; transition: box-shadow .2s, background .2s; }
+  .chip small { display: block; font-weight: 600; font-size: 12px; color: var(--hint); }
+  .chip[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--brown); background: #fff; }
+  .chars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .char { border-radius: 12px; overflow: hidden; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--line); text-align: center; padding-bottom: 6px; transition: box-shadow .2s, transform .2s; }
+  .char img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+  .char span { display: block; font-size: 12px; font-weight: 700; margin-top: 5px; padding: 0 4px; line-height: 1.2; }
+  .char[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--brown); transform: translateY(-2px); }
+  .buy { position: sticky; bottom: 0; display: flex; align-items: center; gap: 10px; margin: 18px -16px 0; padding: 12px 16px; background: var(--paper); border-top: 1px solid var(--line); }
+  .qty { display: flex; align-items: center; border-radius: 12px; box-shadow: inset 0 0 0 1.5px var(--line); }
+  .qty button { width: 40px; height: 44px; font-size: 20px; font-weight: 700; }
+  .qty b { min-width: 24px; text-align: center; }
+  .primary { flex: 1; min-height: 48px; border-radius: 14px; background: var(--brown); color: #fff; font-weight: 800; font-size: 15px; transition: transform .15s; }
+  .primary:active { transform: scale(.98); }
+  .primary[disabled] { opacity: .5; }
+
+  .line { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .line img { width: 64px; height: 80px; object-fit: cover; border-radius: 10px; background: var(--soft); }
+  .line b { display: block; font-size: 14px; }
+  .line small { display: block; font-size: 12px; color: var(--hint); }
+  .line .pr { font-weight: 800; text-align: right; }
+  .line .qty { margin-top: 6px; display: inline-flex; }
+  .line .qty button { width: 32px; height: 32px; font-size: 17px; }
+  .sum { display: flex; justify-content: space-between; margin-top: 14px; font-size: 17px; font-weight: 800; }
+  .field { margin-top: 12px; }
+  .field label { display: block; font-size: 13px; color: var(--hint); font-weight: 700; margin-bottom: 6px; }
+  .field input, .field textarea { width: 100%; padding: 12px 14px; border-radius: 12px; border: 0; box-shadow: inset 0 0 0 1.5px var(--line); background: #fff; font: inherit; font-size: 16px; color: var(--ink); }
+  .field textarea { min-height: 70px; resize: vertical; }
+  .err { margin-top: 6px; font-size: 13px; color: var(--bad); font-weight: 700; }
+  .done { text-align: center; padding: 20px 6px 6px; }
+  .done .mono { width: 92px; height: 92px; }
+  .done h3 { margin-top: 16px; }
+  .empty { text-align: center; padding: 30px 10px; color: var(--hint); }
+  .toast { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top)); z-index: 40; transform: translate(-50%, -150%); padding: 10px 16px; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 700; font-size: 14px; transition: transform .35s cubic-bezier(.3,1.3,.5,1); }
+  .toast.on { transform: translate(-50%, 0); }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="mono"><i></i></div>
+  <h1>BFG GROUP</h1>
+  <p>Фигурки, брелоки и открытки от наших художников</p>
+</header>
+
+<nav class="tabs" id="tabs" aria-label="Разделы"></nav>
+<main id="main"></main>
+
+<div class="bar" id="bar"><div class="c"><b id="barSum" class="num">0 ₽</b><span id="barCnt">0 товаров</span></div><button id="barGo">Корзина</button></div>
+<div class="scrim" id="scrim"></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><button class="x" id="x" aria-label="Закрыть">×</button><div id="sh"></div></section>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const tg = window.Telegram && Telegram.WebApp;
+const inTg = !!(tg && tg.initData);
+if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor("#8a6d52"); tg.setBackgroundColor("#efe8dd"); } catch {} }
+// адрес сервера Apps Script: тот же, что у первого магазина
+const ORDER_API = "https://script.google.com/macros/s/AKfycbyrQiD1Iq40D5NaV9rNWbVE1wRdeE2KhTsTAZsBvJZjiY5reauwGSjwvJ9wOF-VUdiALQ/exec";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const rub = n => Math.round(n).toLocaleString("ru-RU").replace(/ /g, " ") + " ₽";
+const haptic = k => { try { tg.HapticFeedback.impactOccurred(k || "light"); } catch {} };
+const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 10 || h >= 20) ? b : c; };
+
+// ---------- каталог: его отдаёт сервер, а правится он в админке, в разделе «Товары» ----------
+let CATS = [], P = [], AUTHORS = [];
+const pic = n => !n ? "" : /^https?:/.test(n) ? n : `bfg-${n}.webp`;
+const minPrice = p => p.price || Math.min(...((p.opts || []).find(o => o.values.some(v => v.price)) || { values: [{ price: 0 }] }).values.map(v => v.price || Infinity));
+const sizeLike = p => (p.opts || []).some(o => o.values.some(v => v.price));
+const SHIP = [["ozon", "Ozon"], ["ym", "Яндекс Маркет"], ["post", "Почта России"], ["cdek", "СДЭК"]];
+async function loadCatalog() {
+  let c = null;
+  try {
+    const r = await (await fetch(ORDER_API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ action: "bfg_catalog" }), signal: AbortSignal.timeout(20000) })).json();
+    if (r.ok) c = r.catalog;
+  } catch {}
+  if (!c) try { c = await (await fetch("bfg-catalog.json?t=" + Date.now())).json(); } catch {}
+  if (!c) { $("main").innerHTML = `<div class="empty"><h3>Не удалось загрузить товары</h3><p>Проверьте интернет и откройте магазин заново.</p></div>`; return; }
+  CATS = [["all", "Все"], ...c.cats, ...(c.authors && c.authors.length ? [["authors", "Авторы"]] : [])];
+  P = c.products.filter(p => !p.hidden && CATS.some(k => k[0] === p.cat));
+  AUTHORS = c.authors || [];
+  // в корзине могли остаться товары, которые убрали или переоценили
+  cart = cart.filter(l => { const p = P.find(x => x.id === l.id); if (!p) return false; l.sel = l.sel || {};
+    const ok = (p.opts || []).every(o => o.values[l.sel[o.key]]); if (ok) { l.price = priceOf(p, l.sel); l.opts = selText(p, l.sel); l.name = p.name; } return ok; });
+  saveCart(); drawTabs(); drawMain();
+}
+
+// ---------- корзина (живёт в памяти и в Telegram на этом устройстве) ----------
+let cart = [];
+try { cart = JSON.parse(localStorage.getItem("bfg-cart") || "[]"); } catch {}
+const saveCart = () => { try { localStorage.setItem("bfg-cart", JSON.stringify(cart)); } catch {} drawBar(); };
+const priceOf = (p, sel) => {
+  let price = p.price || 0;
+  (p.opts || []).forEach(o => { const v = o.values[sel[o.key]]; if (!v) return; if (v.price) price = v.price; if (v.add) price += v.add; });
+  return price;
+};
+const selText = (p, sel) => (p.opts || []).map(o => `${o.name}: ${o.values[sel[o.key]].label}`).join(" · ");
+function drawBar() {
+  const n = cart.reduce((a, l) => a + l.q, 0), s = cart.reduce((a, l) => a + l.q * l.price, 0);
+  $("barSum").textContent = rub(s); $("barCnt").textContent = `${n} ${plural(n, "товар", "товара", "товаров")}`;
+  $("bar").classList.toggle("on", n > 0);
+}
+
+// ---------- витрина ----------
+let cat = "all";
+function drawTabs() {
+  $("tabs").innerHTML = CATS.map(([k, l]) => `<button class="tab" data-k="${k}" aria-pressed="${k === cat}">${l}</button>`).join("");
+  $("tabs").querySelectorAll(".tab").forEach(b => b.onclick = () => { cat = b.dataset.k; haptic(); drawTabs(); drawMain(); scrollTo({ top: $("tabs").offsetTop, behavior: "smooth" }); });
+}
+const card = p => `<button class="p" data-id="${esc(p.id)}"><div class="ph"><img src="${esc(pic(p.img))}" alt="" loading="lazy"></div>
+  <div class="tx"><b>${esc(p.name)}</b><small>${esc(p.sub || "")}</small><div class="pr num">${sizeLike(p) ? "от " : ""}${rub(minPrice(p))}</div></div></button>`;
+function drawMain() {
+  const sec = (k, title) => { const list = P.filter(p => p.cat === k); return list.length ? `<div class="sec-h"><h2>${title}</h2><span>${list.length} ${plural(list.length, "товар", "товара", "товаров")}</span></div><div class="grid">${list.map(card).join("")}</div>` : ""; };
+  const authors = `<div class="sec-h"><h2>Авторы</h2><span>кто рисует</span></div>
+    <div class="authors">${AUTHORS.map(a => `<img src="${esc(pic(a.img))}" alt="Карточка автора ${esc(a.name)}">`).join("")}</div>
+    <p class="note">У каждого товара свой автор дизайна.</p>`;
+  $("main").innerHTML = cat === "all" ? CATS.filter(([k]) => k !== "all" && k !== "authors").map(([k, l]) => sec(k, l)).join("") + (AUTHORS.length ? authors : "")
+    : cat === "authors" ? authors : sec(cat, CATS.find(c => c[0] === cat)[1]);
+  $("main").querySelectorAll(".p").forEach(b => b.onclick = () => { haptic(); openProduct(b.dataset.id); });
+}
+
+// ---------- шторка ----------
+const open = () => { $("scrim").classList.add("on"); $("sheet").classList.add("on"); document.body.style.overflow = "hidden"; };
+const close = () => { $("scrim").classList.remove("on"); $("sheet").classList.remove("on"); document.body.style.overflow = ""; try { tg.BackButton.hide(); } catch {} };
+$("x").onclick = close; $("scrim").onclick = close;
+try { tg.BackButton.onClick(close); } catch {}
+
+function openProduct(id) {
+  const p = P.find(x => x.id === id), sel = {}; let q = 1;
+  (p.opts || []).forEach(o => sel[o.key] = o.type === "chars" ? -1 : 0);
+  const draw = () => {
+    const ready = (p.opts || []).every(o => sel[o.key] >= 0), price = ready ? priceOf(p, sel) : minPrice(p);
+    const charSel = (p.opts || []).find(o => o.type === "chars" && sel[o.key] >= 0);
+    $("sh").innerHTML = `<div class="hero"><img id="heroImg" src="${esc(pic(charSel ? charSel.values[sel[charSel.key]].img : p.img))}" alt=""></div>
+      <h3>${esc(p.name)}</h3><div class="meta">${esc(p.sub || "")}${p.by ? (p.sub ? " · " : "") + "дизайн " + esc(p.by) : ""}</div>
+      ${(p.opts || []).map(o => `<div class="opt"><h4>${o.name}${o.type === "chars" && sel[o.key] < 0 ? " — выберите" : ""}</h4>${o.type === "chars"
+        ? `<div class="chars">${o.values.map((v, i) => `<button class="char" data-k="${o.key}" data-i="${i}" aria-pressed="${sel[o.key] === i}"><img src="${esc(pic(v.img))}" alt="" loading="lazy"><span>${esc(v.label)}</span></button>`).join("")}</div>`
+        : `<div class="chips">${o.values.map((v, i) => `<button class="chip" data-k="${o.key}" data-i="${i}" aria-pressed="${sel[o.key] === i}">${esc(v.label)}<small>${v.price ? rub(v.price) : v.add ? "+" + rub(v.add) : "без доплаты"}</small></button>`).join("")}</div>`}</div>`).join("")}
+      <div class="buy"><div class="qty"><button id="qm" aria-label="Меньше">−</button><b id="qv" class="num">${q}</b><button id="qp" aria-label="Больше">+</button></div>
+        <button class="primary" id="add">${ready ? "В корзину · " + rub(price * q) : "Выберите персонажа"}</button></div>`;
+    $("sh").querySelectorAll("[data-k]").forEach(b => b.onclick = () => { sel[b.dataset.k] = +b.dataset.i; haptic(); draw(); });
+    $("qm").onclick = () => { if (q > 1) { q--; haptic(); draw(); } };
+    $("qp").onclick = () => { if (q < 20) { q++; haptic(); draw(); } };
+    $("add").onclick = () => {
+      if (!ready) { haptic("medium"); $("sh").querySelector(".chars")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+      const key = p.id + "|" + JSON.stringify(sel), had = cart.find(l => l.key === key);
+      if (had) had.q += q; else cart.push({ key, id: p.id, sel: { ...sel }, name: p.name, opts: selText(p, sel), img: charSel ? charSel.values[sel[charSel.key]].img : p.img, price, q });
+      saveCart(); try { tg.HapticFeedback.notificationOccurred("success"); } catch {}
+      toast("Добавлено в корзину"); close();
+    };
+  };
+  draw(); open(); $("sheet").scrollTop = 0; try { tg.BackButton.show(); } catch {}
+}
+
+function openCart() {
+  const draw = () => {
+    if (!cart.length) { $("sh").innerHTML = `<div class="empty"><h3>Корзина пуста</h3><p>Загляните в каталог, там много красивого.</p></div>`; return; }
+    const s = cart.reduce((a, l) => a + l.q * l.price, 0);
+    $("sh").innerHTML = `<h3>Корзина</h3>${cart.map((l, i) => `<div class="line"><img src="${esc(pic(l.img))}" alt="">
+        <div><b>${esc(l.name)}</b><small>${esc(l.opts || "")}</small><div class="qty"><button data-m="${i}" aria-label="Меньше">−</button><b class="num">${l.q}</b><button data-p="${i}" aria-label="Больше">+</button></div></div>
+        <div class="pr num">${rub(l.q * l.price)}</div></div>`).join("")}
+      <div class="sum"><span>Итого</span><span class="num">${rub(s)}</span></div>
+      <div class="buy"><button class="primary" id="toCheckout">Оформить заказ</button></div>`;
+    $("sh").querySelectorAll("[data-m]").forEach(b => b.onclick = () => { const l = cart[b.dataset.m]; l.q--; if (!l.q) cart.splice(b.dataset.m, 1); haptic(); saveCart(); draw(); });
+    $("sh").querySelectorAll("[data-p]").forEach(b => b.onclick = () => { cart[b.dataset.p].q++; haptic(); saveCart(); draw(); });
+    $("toCheckout").onclick = () => { haptic(); openCheckout(); };
+  };
+  draw(); open(); $("sheet").scrollTop = 0; try { tg.BackButton.show(); } catch {}
+}
+$("barGo").onclick = () => { haptic(); openCart(); };
+
+function openCheckout() {
+  let ship = "", f = {};
+  try { f = JSON.parse(localStorage.getItem("bfg-order") || "{}"); ship = f.ship || ""; } catch {}
+  const s = cart.reduce((a, l) => a + l.q * l.price, 0);
+  const draw = () => {
+    $("sh").innerHTML = `<h3>Оформление</h3><div class="meta">${cart.reduce((a, l) => a + l.q, 0)} шт. на <b class="num">${rub(s)}</b></div>
+      <div class="opt"><h4>Способ доставки</h4><div class="chips">${SHIP.map(([k, l]) => `<button class="chip" data-s="${k}" aria-pressed="${ship === k}">${l}</button>`).join("")}</div></div>
+      <div class="field"><label for="fName">Имя получателя</label><input id="fName" autocomplete="name" value="${esc(f.name || "")}" placeholder="Как в паспорте"></div>
+      <div class="field"><label for="fPhone">Телефон</label><input id="fPhone" type="tel" autocomplete="tel" value="${esc(f.phone || "")}" placeholder="+7 900 000-00-00"></div>
+      ${ship ? `<div class="field"><label for="fAddr">${ship === "post" ? "Адрес и индекс" : "Адрес пункта выдачи"}</label><textarea id="fAddr" placeholder="${ship === "post" ? "101000, Москва, ул. Мясницкая, 1, кв. 5" : "Город, адрес пункта " + SHIP.find(x => x[0] === ship)[1]}">${esc(f.addr || "")}</textarea></div>` : ""}
+      <div class="field"><label for="fNote">Пожелания к заказу (необязательно)</label><textarea id="fNote" placeholder="Например: упаковать в подарок">${esc(f.note || "")}</textarea></div>
+      <div class="err" id="err"></div>
+      <div class="buy"><button class="primary" id="send">Отправить заказ · ${rub(s)}</button></div>`;
+    $("sh").querySelectorAll("[data-s]").forEach(b => b.onclick = () => { keep(); ship = b.dataset.s; haptic(); draw(); });
+    $("send").onclick = send;
+  };
+  const keep = () => { f = { ship, name: $("fName").value.trim(), phone: $("fPhone").value.trim(), addr: $("fAddr") ? $("fAddr").value.trim() : f.addr || "", note: $("fNote").value.trim() }; try { localStorage.setItem("bfg-order", JSON.stringify(f)); } catch {} };
+  async function send() {
+    keep();
+    const miss = !ship ? "Выберите способ доставки" : !f.name ? "Укажите имя получателя" : f.phone.replace(/\D/g, "").length < 6 ? "Укажите телефон" : f.addr.length < 5 ? "Укажите адрес" : "";
+    $("err").textContent = miss; if (miss) { haptic("medium"); return; }
+    const btn = $("send"); btn.disabled = true; btn.textContent = "Отправляем…";
+    const order = { action: "bfg_order", initData: tg ? tg.initData : "", ship, name: f.name, phone: f.phone, addr: f.addr, note: f.note,
+      lines: cart.map(l => ({ id: l.id, sel: l.sel, q: l.q })) };
+    let code;
+    try {
+      if (inTg) {
+        const r = await (await fetch(ORDER_API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(order) })).json();
+        if (!r.ok) throw new Error(r.error || "Не получилось отправить");
+        code = r.code;
+      } else throw new Error("Откройте магазин из Telegram, через бота @BFGgroup82_bot");
+    } catch (e) { btn.disabled = false; btn.textContent = "Отправить заказ"; $("err").textContent = e.name === "TimeoutError" || e instanceof TypeError ? "Нет связи с сервером, попробуйте ещё раз" : e.message; return; }
+    try { tg.HapticFeedback.notificationOccurred("success"); } catch {}
+    cart = []; saveCart();
+    $("sh").innerHTML = `<div class="done"><div class="mono"><i></i></div><h3>Заказ №${esc(code)} принят</h3>
+      <p class="meta">Мы напишем вам в этом чате, когда подтвердим заказ. Статус будет приходить сюда же.</p>
+      <div class="buy"><button class="primary" id="ok">Готово</button></div></div>`;
+    $("ok").onclick = close;
+  }
+  draw(); $("sheet").scrollTop = 0;
+}
+
+let tt; function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("on"), 1800); }
+
+drawBar(); $("main").innerHTML = `<div class="empty"><p>Загружаю товары…</p></div>`; loadCatalog();
+}
+</script>
+</body>
+</html>

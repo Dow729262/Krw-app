@@ -19,13 +19,13 @@
     --brand: #d9a514; --brand-ink: #1b1505; --brand-text: #8a5d00; --red: #c42b36;
     --num: "Unbounded", "Onest", system-ui, sans-serif;
     /* цвета статусов: светлый фон пилюли + тёмный текст */
-    --s-new: #3d6fe0; --s-paid: #b07a00; --s-bought: #8a4fd6; --s-sent: #0f8a85; --s-done: #2f8a3e; --s-cancel: #b3404a;
+    --s-new: #3d6fe0; --s-paid: #b07a00; --s-bought: #8a4fd6; --s-make: #9a5b2c; --s-sent: #0f8a85; --s-done: #2f8a3e; --s-cancel: #b3404a;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-tg]) { --page:#0f1115; --surface:#1a1d23; --text:#eceef2; --hint:#8a909b; }
   }
   :root[data-dark] { --brand: #f2c64a; --brand-text: #f2c64a; --red: #ff6b74;
-    --s-new: #7fa2ff; --s-paid: #f2c64a; --s-bought: #c39bff; --s-sent: #4fd1c8; --s-done: #6fd27e; --s-cancel: #ff7d86; }
+    --s-new: #7fa2ff; --s-paid: #f2c64a; --s-bought: #c39bff; --s-make: #e0a070; --s-sent: #4fd1c8; --s-done: #6fd27e; --s-cancel: #ff7d86; }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--page); color: var(--text);
     font: 15px/1.45 "Onest", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
@@ -200,7 +200,7 @@
     --brand: #c8402d; --brand-ink: #fff8f0; --brand-text: #a8321f; --red: #c8402d;
     --ai: #2e3f6e; --sakura: #eaa7b5;
     --num: "Zen Antique", "Noto Serif JP", Georgia, serif;
-    --s-new: #34539e; --s-paid: #a87418; --s-bought: #85508f; --s-sent: #23807d; --s-done: #5b7f2f; --s-cancel: #b8432f;
+    --s-new: #34539e; --s-paid: #a87418; --s-bought: #85508f; --s-make: #8a6d52; --s-sent: #23807d; --s-done: #5b7f2f; --s-cancel: #b8432f;
   }
   [data-who="boss"] body { font-family: "Zen Maru Gothic", -apple-system, system-ui, sans-serif; font-weight: 500; }
   [data-who="boss"] :is(.top h1, .o-no, .o-sum, .d-head h2, .total b, .calm-h h2) { font-weight: 400; }
@@ -239,7 +239,7 @@
     --line: rgba(var(--glow), .16); --soft: rgba(var(--glow), .07);
     --glow: 63,240,255; --brand: #3ff0ff; --brand-ink: #00161a; --brand-text: #3ff0ff; --red: #ff4d6d; --mag: #ff3df2;
     --num: "Tektur", "Jura", system-ui, sans-serif;
-    --s-new: #5aa9ff; --s-paid: #ffd23f; --s-bought: #c77dff; --s-sent: #3ff0ff; --s-done: #49f59a; --s-cancel: #ff4d6d;
+    --s-new: #5aa9ff; --s-paid: #ffd23f; --s-bought: #c77dff; --s-make: #ff9f43; --s-sent: #3ff0ff; --s-done: #49f59a; --s-cancel: #ff4d6d;
   }
   [data-who="dow"] body { font-family: "Jura", -apple-system, system-ui, sans-serif; font-weight: 600; }
   [data-who="dow"] .bgfx::after { content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -402,7 +402,7 @@
   :root[data-who="boss"][data-tod="night"] {
     --page: #201a16; --surface: #2b231e; --text: #f1e6d6; --hint: #ab9a85; --line: #43372d; --soft: #362c25;
     --brand: #e25a40; --brand-ink: #fff5ec; --brand-text: #f08a6e;
-    --s-new: #8fa8ff; --s-paid: #e7b85a; --s-bought: #c79ad4; --s-sent: #5fc4bf; --s-done: #9cc96a; --s-cancel: #f08470;
+    --s-new: #8fa8ff; --s-paid: #e7b85a; --s-bought: #c79ad4; --s-make: #d8a77c; --s-sent: #5fc4bf; --s-done: #9cc96a; --s-cancel: #f08470;
   }
   [data-who="boss"][data-tod="night"] .bgfx::after { opacity: .1; }
   [data-who="boss"][data-tod="night"] .order, [data-who="boss"][data-tod="night"] .box, [data-who="boss"][data-tod="night"] .say {
@@ -456,6 +456,50 @@
   [data-who="dow"] .corner b { font-weight: 600; animation: flk 6s steps(1) infinite; }
   @keyframes flk { 0%, 100% { opacity: 1; } 3% { opacity: .35; } 4% { opacity: 1; } 61% { opacity: .5; } 62% { opacity: 1; } }
 
+
+  /* ── BFG GROUP: метка, карточки, товары ── */
+  :root { --bfg: #8a6d52; }
+  [data-dark], [data-who="dow"], [data-tod="night"] { --bfg: #c9a582; }
+  .tag-bfg { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 7px; border-radius: 999px; background: var(--bfg); color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .tag-bfg i, .mono-i { width: 13px; height: 14px; flex: none; background: currentColor; -webkit-mask: url(bfg-mono.png) center / contain no-repeat; mask: url(bfg-mono.png) center / contain no-repeat; }
+  [data-who="dow"] .tag-bfg, [data-dark] .tag-bfg, [data-tod="night"] .tag-bfg { color: #1b130c; }
+  .order.bfg { box-shadow: inset 4px 0 0 var(--bfg), inset 0 0 0 1px var(--line); }
+  .o-top .tag-bfg { margin-left: 8px; vertical-align: 2px; }
+  .chip[data-f="bfg"][aria-pressed="true"] { background: var(--bfg); color: #fff; }
+  .pp { display: inline-block; margin: 3px 4px 0 0; padding: 1px 7px; border-radius: 6px; background: color-mix(in srgb, var(--bfg) 16%, transparent); color: var(--text); font-size: 12px; font-weight: 600; }
+  .wish { margin: 0; white-space: pre-wrap; }
+  .bot .bi .mono-i { width: 24px; height: 26px; color: var(--bfg); }
+  .bots-row .bot:nth-child(3) { grid-column: 1 / -1; }
+  .goods-btn { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 10px; padding: 12px 14px; text-align: left; border-radius: 16px; background: color-mix(in srgb, var(--surface) 84%, transparent); box-shadow: inset 0 0 0 1px var(--line); }
+  .goods-btn .bi { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--bfg); color: #fff; flex: none; }
+  .goods-btn .bi .mono-i { width: 22px; height: 24px; }
+  .goods-btn b { display: block; font-size: 15px; } .goods-btn small { color: var(--hint); font-size: 13px; }
+  .gl-cat { margin: 16px 2px 6px; font-size: 13px; font-weight: 700; color: var(--hint); }
+  .gl-row { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; width: 100%; padding: 8px 4px; text-align: left; border-top: 1px solid var(--line); }
+  .gl-row img { width: 48px; height: 58px; border-radius: 8px; object-fit: cover; background: var(--soft); }
+  .gl-row b { display: block; font-size: 14px; line-height: 1.25; } .gl-row small { font-size: 12px; color: var(--hint); }
+  .gl-row .pr { font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .gl-row.off { opacity: .55; }
+  .hid { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 5px; background: var(--soft); font-size: 11px; font-weight: 700; color: var(--hint); }
+  .ph-edit { display: flex; gap: 12px; align-items: center; }
+  .ph-edit img { width: 96px; height: 120px; border-radius: 10px; object-fit: cover; background: var(--soft); }
+  .ph-edit .secondary { margin-top: 0; }
+  .catpick { display: flex; flex-wrap: wrap; gap: 6px; }
+  .catpick button { padding: 8px 12px; border-radius: 10px; background: var(--soft); font-size: 14px; font-weight: 600; }
+  .catpick button[aria-pressed="true"] { background: var(--bfg); color: #fff; }
+  .grp { margin-top: 10px; padding: 12px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); }
+  .grp-h { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+  .grp input, .grp select, .val input, .val select { width: 100%; border: 1.5px solid var(--line); border-radius: 10px; background: var(--page); padding: 9px 10px; font-size: 16px; color: inherit; }
+  .val { display: grid; grid-template-columns: auto 1fr 104px 84px 32px; gap: 6px; align-items: center; margin-top: 8px; }
+  .val .vimg { width: 40px; height: 48px; border-radius: 8px; object-fit: cover; background: var(--soft); display: block; }
+  .val .vimg-b { padding: 0; border-radius: 8px; overflow: hidden; position: relative; }
+  .val .vimg-b span { position: absolute; inset: auto 0 0 0; font-size: 10px; background: rgba(0,0,0,.55); color: #fff; text-align: center; }
+  .val.noimg { grid-template-columns: 1fr 104px 84px 32px; }
+  .rm { width: 32px; height: 32px; border-radius: 50%; background: var(--soft); color: var(--hint); font-size: 18px; line-height: 1; }
+  .tiny { margin-top: 8px; padding: 8px 12px; border-radius: 10px; background: var(--soft); font-size: 13px; font-weight: 600; }
+  .seg.two { grid-template-columns: 1fr 1fr; margin-bottom: 10px; }
+  .danger { color: var(--red); }
+  @media (max-width: 380px) { .val { grid-template-columns: auto 1fr 92px 70px 30px; } .val.noimg { grid-template-columns: 1fr 92px 70px 30px; } }
 
   /* переходы в другие наши боты */
   .bots { margin-top: 26px; animation: rise .5s var(--ease) both .1s; }
@@ -698,6 +742,9 @@
     <div class="calm-h"><h2>Статистика</h2></div>
     <div class="st-pal" id="stPal"><span class="p-say" id="pSay" aria-live="polite"></span><button class="p-man" id="pMan" aria-label="Рассказать про статистику"><img id="pImg" alt="" draggable="false"></button></div>
     <div class="st-card">
+      <div class="seg two" id="stShop" role="group" aria-label="Магазин">
+        <button data-m="archive" aria-pressed="true">ARCHIVE.P</button><button data-m="bfg" aria-pressed="false">Наши товары</button>
+      </div>
       <div class="seg" id="stPer" role="group" aria-label="Период">
         <button data-p="week" aria-pressed="true">Неделя</button><button data-p="month" aria-pressed="false">Месяц</button><button data-p="all" aria-pressed="false">Всё время</button>
       </div>
@@ -712,7 +759,9 @@
     <div class="bots-row">
       <button class="bot" data-u="Huism_bot"><span class="bi"><img src="yamazaki.webp" alt=""></span><span class="bt"><b>Курс воны</b><small>@Huism_bot</small></span><span class="ar" aria-hidden="true">↗</span></button>
       <button class="bot" data-u="Ptjshop_bot"><span class="bi bag"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></span><span class="bt"><b>Магазин</b><small>@Ptjshop_bot</small></span><span class="ar" aria-hidden="true">↗</span></button>
+      <button class="bot" data-u="BFGgroup82_bot"><span class="bi"><i class="mono-i"></i></span><span class="bt"><b>BFG GROUP</b><small>@BFGgroup82_bot</small></span><span class="ar" aria-hidden="true">↗</span></button>
     </div>
+    <button class="goods-btn" id="goodsBtn"><span class="bi"><i class="mono-i"></i></span><span><b>Товары BFG GROUP</b><small>Цены, фото, варианты, скрыть или добавить товар</small></span></button>
   </section>
   <section class="calm" id="calm" hidden></section>
 </main>
@@ -723,9 +772,11 @@
 <script>
 // Сервер заказов (Google Apps Script) — тот же адрес, что в shop.html
 const API = "https://script.google.com/macros/s/AKfycbyrQiD1Iq40D5NaV9rNWbVE1wRdeE2KhTsTAZsBvJZjiY5reauwGSjwvJ9wOF-VUdiALQ/exec";
-const ORDER = ["new", "paid", "bought", "sent", "done", "cancel"];
+const ORDER = ["new", "paid", "bought", "make", "sent", "done", "cancel"];
+// у заказов BFG GROUP вместо «Выкуплен в Корее» — «Изготавливается»
+const STEPS = { archive: ["new", "paid", "bought", "sent", "done", "cancel"], bfg: ["new", "paid", "make", "sent", "done", "cancel"] };
 const STATUS = {
-  new: ["Принят", "🆕"], paid: ["Оплачен", "💳"], bought: ["Выкуплен в Корее", "🇰🇷"],
+  new: ["Принят", "🆕"], paid: ["Оплачен", "💳"], bought: ["Выкуплен в Корее", "🇰🇷"], make: ["Изготавливается", "🛠"],
   sent: ["Отправлен", "📦"], done: ["Доставлен", "✅"], cancel: ["Отменён", "❌"],
 };
 const tg = window.Telegram && window.Telegram.WebApp;
@@ -733,6 +784,10 @@ const inTg = !!(tg && tg.initData);
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const won = x => Math.round(x || 0).toLocaleString("en-US") + "원";
+const rub = x => Math.round(x || 0).toLocaleString("ru-RU").replace(/\u00a0/g, " ") + " ₽";
+const isBfg = o => o.shop === "bfg";
+const money = (o, x) => isBfg(o) ? rub(x) : won(x);
+const tagBfg = '<span class="tag-bfg"><i aria-hidden="true"></i>Наши товары</span>';
 const haptic = k => { try { tg.HapticFeedback.impactOccurred(k || "light"); } catch {} };
 let toastT;
 const toast = t => { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 2000); };
@@ -803,7 +858,7 @@ async function api(action, extra) {
 }
 
 let orders = [], filter = "active", open = null, busy = false, loadedOnce = false;
-const FILTERS = [["active", "В работе"], ["all", "Все"], ...ORDER.map(s => [s, STATUS[s][0]])];
+const FILTERS = [["active", "В работе"], ["all", "Все"], ["bfg", "Наши товары"], ...ORDER.map(s => [s, STATUS[s][0]])];
 const isActive = o => o.status !== "done" && o.status !== "cancel";
 
 async function load(silent) {
@@ -825,25 +880,25 @@ async function load(silent) {
 }
 
 function render(anim) {
-  const cnt = { active: orders.filter(isActive).length, all: orders.length };
+  const cnt = { active: orders.filter(isActive).length, all: orders.length, bfg: orders.filter(isBfg).length };
   ORDER.forEach(s => cnt[s] = orders.filter(o => o.status === s).length);
   const todo = orders.filter(o => o.status === "new").length;
   $("sub").textContent = `в работе ${cnt.active}` + (todo ? ` · новых ${todo}` : "") + ` · всего ${cnt.all}`;
-  $("chips").innerHTML = FILTERS.filter(([k]) => k === "active" || k === "all" || cnt[k]).map(([k, t]) =>
+  $("chips").innerHTML = FILTERS.filter(([k]) => k === "active" || k === "all" || k === "bfg" || cnt[k]).map(([k, t]) =>
     `<button class="chip" data-f="${k}" aria-pressed="${filter === k}">${esc(t)}<b>${cnt[k]}</b></button>`).join("");
   $("chips").querySelectorAll(".chip").forEach(b => b.onclick = () => { if (filter === b.dataset.f) return; filter = b.dataset.f; haptic(); render(true); });
   const q = $("q").value.trim().toLowerCase().replace(/^№/, "");
-  const list = orders.filter(o => filter === "all" || (filter === "active" ? isActive(o) : o.status === filter))
+  const list = orders.filter(o => filter === "all" || (filter === "active" ? isActive(o) : filter === "bfg" ? isBfg(o) : o.status === filter))
     .filter(o => !q || [o.code, String(+o.code), name(o.user || {}), o.user && o.user.username, ...(o.lines || []).map(l => l.name)]
       .some(x => String(x || "").toLowerCase().includes(q.replace(/^@/, ""))));
   $("list").innerHTML = list.length ? list.map((o, i) => `
-    <button class="order${anim ? " rise" : ""}" data-c="${esc(o.code)}" data-s="${esc(o.status)}" style="--c:var(--s-${esc(o.status)});--i:${Math.min(i, 8)}">
-      <div class="o-top"><span class="o-no">№${esc(o.code)}</span><span class="o-time">${when(o.t)}</span></div>
+    <button class="order${anim ? " rise" : ""}${isBfg(o) ? " bfg" : ""}" data-c="${esc(o.code)}" data-s="${esc(o.status)}" style="--c:var(--s-${esc(o.status)});--i:${Math.min(i, 8)}">
+      <div class="o-top"><span class="o-no">№${esc(o.code)}${isBfg(o) ? tagBfg : ""}</span><span class="o-time">${when(o.t)}</span></div>
       <div class="o-who">${esc(name(o.user || {}))}${o.user && o.user.username ? ` <span class="hint">@${esc(o.user.username)}</span>` : ""}</div>
-      <div class="o-meta"><span>${o.n} шт. · ${esc(o.ship)}</span><span class="o-sum">${won(o.total)}</span></div>
+      <div class="o-meta"><span>${o.n} шт. · ${esc(o.ship)}</span><span class="o-sum">${money(o, o.total)}</span></div>
       <div class="o-foot">${pill(o.status)}${o.note && o.note.text ? `<span class="o-note" title="Заметка">✎ ${esc(o.note.text)}</span>` : ""}</div>
     </button>`).join("")
-    : `<div class="empty"><b>${orders.length ? "Ничего не найдено" : "Заказов пока нет"}</b>${orders.length ? "Измените поиск или фильтр." : "Новые заказы появятся здесь и придут в служебный бот."}</div>`;
+    : `<div class="empty"><b>${filter === "bfg" && !q ? "Заказов наших товаров пока нет" : orders.length ? "Ничего не найдено" : "Заказов пока нет"}</b>${orders.length ? "Измените поиск или фильтр." : "Новые заказы появятся здесь и придут в служебный бот."}</div>`;
   $("list").querySelectorAll(".order").forEach(b => b.onclick = () => { haptic(); SFX.play("open"); openOrder(b.dataset.c); });
 }
 let qT; $("q").addEventListener("input", () => { clearTimeout(qT); qT = setTimeout(() => { render(); $("list").classList.remove("fade"); void $("list").offsetWidth; $("list").classList.add("fade"); }, 120); });
@@ -859,23 +914,25 @@ function openOrder(code, keep) {
   const u = o.user || {};
   const draw = () => {
     sh.innerHTML = `<div class="grab"></div><button class="x" id="x" aria-label="Закрыть">×</button>
-      <div class="d-head"><h2>№${esc(o.code)}</h2>${pill(o.status)}<span class="hint" style="font-size:13px">${when(o.t)}</span></div>
+      <div class="d-head"><h2>№${esc(o.code)}</h2>${isBfg(o) ? tagBfg : ""}${pill(o.status)}<span class="hint" style="font-size:13px">${when(o.t)}</span></div>
 
       <div class="box"><h3>ПОКУПАТЕЛЬ</h3>
         <dl class="kv"><dt>Имя</dt><dd>${esc(name(u))}</dd>
           ${u.username ? `<dt>Ник</dt><dd>@${esc(u.username)}</dd>` : ""}<dt>id</dt><dd>${esc(u.id)}</dd></dl></div>
 
       <div class="box"><h3>ДОСТАВКА · ${esc(o.ship).toUpperCase()}</h3>
-        <div class="addr"><p id="addrText">${esc(o.addr)}</p><button class="copy" id="copyAddr">Скопировать</button></div>
+        <div class="addr"><p id="addrText">${o.rcpt ? `${esc(o.rcpt.name)}, ${esc(o.rcpt.phone)}<br>` : ""}${esc(o.addr)}</p><button class="copy" id="copyAddr">Скопировать</button></div>
         ${o.track ? `<div class="addr" style="margin-top:10px"><p>Трек: <b>${esc(o.track)}</b></p><button class="copy" id="copyTrack">Скопировать</button></div>` : ""}</div>
 
+      ${o.wish ? `<div class="box"><h3>ПОЖЕЛАНИЯ ПОКУПАТЕЛЯ</h3><p class="wish">${esc(o.wish)}</p></div>` : ""}
       <div class="box"><h3>ТОВАРЫ</h3>
         ${(o.lines || []).map(l => `<div class="item">
           ${l.th ? `<img src="${esc(l.th)}" alt="" loading="lazy">` : '<span class="noimg"></span>'}
           <div>${l.url ? `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)}</a>` : `<span>${esc(l.name)}</span>`}
-            <div class="s">${l.opt ? esc(l.opt) + " · " : ""}${l.q} шт. · № ${esc(l.id)}</div></div>
-          <b>${won(l.price)}</b></div>`).join("")}
-        <div class="total"><span>Итого · ${o.n} шт.</span><b>${won(o.total)}</b></div></div>
+            ${l.params ? `<div>${l.params.map(([k, v]) => `<span class="pp">${esc(v)}</span>`).join("")}${l.by ? `<span class="pp">дизайн ${esc(l.by)}</span>` : ""}</div><div class="s">${l.q} шт.</div>`
+              : `<div class="s">${l.opt ? esc(l.opt) + " · " : ""}${l.q} шт. · № ${esc(l.id)}</div>`}</div>
+          <b>${money(o, l.price)}</b></div>`).join("")}
+        <div class="total"><span>Итого · ${o.n} шт.</span><b>${money(o, o.total)}</b></div></div>
 
       <div class="box note-box"><h3>ЗАМЕТКА <span class="hint" style="font-weight:500;letter-spacing:0">· видна только вам</span></h3>
         <div class="field" style="margin-top:0"><textarea id="note" rows="2" placeholder="Например: упаковать в подарок, доплатил за доставку">${esc(o.note ? o.note.text : "")}</textarea></div>
@@ -884,7 +941,7 @@ function openOrder(code, keep) {
 
       <div class="box"><h3>СТАТУС</h3>
         <div class="steps" role="group" aria-label="Статус заказа">
-          ${ORDER.map(s => `<button class="step" data-s="${s}" style="--c:var(--s-${s})" aria-pressed="${pick === s}"><i aria-hidden="true">${STATUS[s][1]}</i>${esc(STATUS[s][0])}</button>`).join("")}
+          ${STEPS[isBfg(o) ? "bfg" : "archive"].concat(STEPS[isBfg(o) ? "bfg" : "archive"].includes(o.status) ? [] : [o.status]).map(s => `<button class="step" data-s="${s}" style="--c:var(--s-${s})" aria-pressed="${pick === s}"><i aria-hidden="true">${STATUS[s][1]}</i>${esc(STATUS[s][0])}</button>`).join("")}
         </div>
         ${pick === "sent" || o.track ? `<div class="field"><label for="track">Трек-номер</label>
           <input id="track" value="${esc(o.track || "")}" placeholder="Номер отправления ${esc(o.ship)}" autocomplete="off"></div>` : ""}
@@ -894,7 +951,7 @@ function openOrder(code, keep) {
         <button class="primary" id="save">Сохранить статус</button></div>
 
       <div class="box"><h3>НАПИСАТЬ ПОКУПАТЕЛЮ</h3>
-        <p class="hint" style="margin:0 0 4px;font-size:13px">Сообщение придёт от бота магазина: «Продавец · заказ №${esc(o.code)}». Ваш аккаунт покупатель не увидит.</p>
+        <p class="hint" style="margin:0 0 4px;font-size:13px">Сообщение придёт от бота ${isBfg(o) ? "BFG GROUP" : "магазина"}: «Продавец · заказ №${esc(o.code)}». Ваш аккаунт покупатель не увидит.</p>
         <div class="field" style="margin-top:6px"><textarea id="msg" rows="3" placeholder="Текст сообщения"></textarea></div>
         <button class="secondary" id="sendMsg">Отправить сообщение</button></div>
 
@@ -906,7 +963,7 @@ function openOrder(code, keep) {
               <div class="msg">${esc(h.m)}</div></div></li>`).join("")}
       </ul></div>`;
     $("x").onclick = closeOrder;
-    $("copyAddr").onclick = () => copy(o.addr, "Адрес скопирован");
+    $("copyAddr").onclick = () => copy(o.rcpt ? `${o.rcpt.name}, ${o.rcpt.phone}\n${o.addr}` : o.addr, "Адрес скопирован");
     if ($("copyTrack")) $("copyTrack").onclick = () => copy(o.track, "Трек скопирован");
     sh.querySelectorAll(".step").forEach(b => b.onclick = () => {
       const keepText = $("comment").value, keepTrack = $("track") ? $("track").value : null, keepNote = $("note").value;
@@ -951,6 +1008,141 @@ function openOrder(code, keep) {
   sh.scrollTop = y;
   if (tg && tg.BackButton) { tg.BackButton.show(); tg.BackButton.onClick(closeOrder); }
 }
+// ---------- товары BFG GROUP: правка каталога прямо из админки ----------
+let G = null;                      // каталог, как его отдал сервер
+const gPic = n => !n ? "" : /^https?:/.test(n) ? n : `bfg-${n}.webp`;
+const gPrice = p => p.price ? rub(p.price) : (() => { const v = (p.opts || []).flatMap(g => g.values).filter(v => v.price).map(v => v.price); return v.length ? "от " + rub(Math.min(...v)) : "—"; })();
+function sheetOpen(html) {
+  const sh = $("sheet"); sh.innerHTML = `<div class="grab"></div><button class="x" id="x" aria-label="Закрыть">×</button>` + html;
+  $("x").onclick = closeOrder;
+  if (!sh.classList.contains("open")) {
+    sh.style.transform = ""; $("scrim").style.opacity = "";
+    $("scrim").classList.add("open"); sh.classList.add("open"); document.body.classList.add("locked");
+    if (tg && tg.BackButton) { tg.BackButton.show(); tg.BackButton.onClick(closeOrder); }
+  }
+  sh.scrollTop = 0;
+}
+async function openGoods() {
+  open = null;
+  if (!G) {
+    sheetOpen(`<div class="d-head"><h2>Товары</h2></div><div class="box"><p class="hint" style="margin:0">Загружаю каталог…</p></div>`);
+    try { G = (await api("bfg_catalog")).catalog; } catch (e) { sheetOpen(`<div class="d-head"><h2>Товары</h2></div><div class="box"><p style="margin:0">Не удалось загрузить каталог. ${esc(e.message)}</p></div>`); return; }
+  }
+  const byCat = G.cats.map(([k, t]) => [t, G.products.filter(p => p.cat === k)]).concat([["Без раздела", G.products.filter(p => !G.cats.some(c => c[0] === p.cat))]]);
+  sheetOpen(`<div class="d-head"><h2>Товары</h2>${tagBfg}</div>
+    <p class="hint" style="margin:4px 4px 0;font-size:13px">Изменения появятся в магазине сразу после сохранения. Уже оформленные заказы не меняются.</p>
+    <button class="primary" id="gAdd">Добавить товар</button>
+    ${byCat.filter(([, l]) => l.length).map(([t, l]) => `<div class="gl-cat">${esc(t)}</div>` + l.map(p => `
+      <button class="gl-row${p.hidden ? " off" : ""}" data-id="${esc(p.id)}"><img src="${esc(gPic(p.img))}" alt="" loading="lazy">
+        <span><b>${esc(p.name)}${p.hidden ? '<span class="hid">скрыт</span>' : ""}</b><small>${esc([p.sub, p.by && "дизайн " + p.by, (p.opts || []).map(g => g.name + ": " + g.values.length).join(", ")].filter(Boolean).join(" · "))}</small></span>
+        <span class="pr">${gPrice(p)}</span></button>`).join("")).join("")}`);
+  $("sheet").querySelectorAll(".gl-row").forEach(b => b.onclick = () => { haptic(); editGood(b.dataset.id); });
+  $("gAdd").onclick = () => { haptic(); editGood(null); };
+}
+// сжимаем фото на телефоне до 1000 px, чтобы загрузка была быстрой
+function shrink(file) {
+  return new Promise((ok, bad) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { const k = Math.min(1, 1000 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", .86)); };
+    img.onerror = () => bad(new Error("Не получилось открыть фото"));
+    img.src = url;
+  });
+}
+function pickPhoto(name) {
+  return new Promise(ok => {
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
+    inp.onchange = async () => {
+      const f = inp.files[0]; if (!f) return ok(null);
+      toast("Загружаю фото…");
+      try { const data = await shrink(f); ok((await api("admin_bfg_photo", { data, name })).url); }
+      catch (e) { toast(e.message); SFX.play("err"); ok(null); }
+    };
+    inp.click();
+  });
+}
+function editGood(id) {
+  const orig = id && G.products.find(p => p.id === id);
+  const d = orig ? JSON.parse(JSON.stringify(orig)) : { id: "p" + Date.now().toString(36), cat: (G.cats[0] || [""])[0], name: "", img: "", sub: "", by: "", price: 0, opts: [] };
+  d.opts = d.opts || [];
+  let delArm = false;
+  const sync = () => {                            // переносим введённое в черновик перед перерисовкой
+    const sh = $("sheet"), v = id => sh.querySelector("#" + id);
+    if (!v("gName")) return;
+    d.name = v("gName").value.trim(); d.sub = v("gSub").value.trim(); d.by = v("gBy").value.trim();
+    d.price = Math.max(0, Math.round(+v("gPrice").value || 0)); d.hidden = v("gHide").checked;
+    sh.querySelectorAll(".grp").forEach(el => { const g = d.opts[+el.dataset.g]; g.name = el.querySelector(".gname").value.trim();
+      el.querySelectorAll(".val").forEach(r => { const x = g.values[+r.dataset.v]; x.label = r.querySelector(".vl").value.trim();
+        const mode = r.querySelector(".vm").value, num = Math.max(0, Math.round(+r.querySelector(".vn").value || 0));
+        x.price = mode === "price" ? num : 0; x.add = mode === "add" ? num : 0; }); });
+  };
+  const draw = () => {
+    sheetOpen(`<button class="tiny" id="gBack">‹ Все товары</button>
+      <div class="d-head" style="margin-top:8px"><h2>${orig ? "Товар" : "Новый товар"}</h2></div>
+      <div class="box"><h3>ФОТО</h3><div class="ph-edit"><img id="gImg" src="${esc(gPic(d.img))}" alt=""><div style="flex:1"><button class="secondary" id="gPhoto">${d.img ? "Заменить фото" : "Добавить фото"}</button>
+        <p class="hint" style="font-size:12px;margin:6px 0 0">Главное фото в карточке товара.</p></div></div></div>
+      <div class="box"><h3>ОСНОВНОЕ</h3>
+        <div class="field" style="margin-top:0"><label for="gName">Название</label><input id="gName" value="${esc(d.name)}" placeholder="Например: Брелок-чибик" maxlength="80"></div>
+        <div class="field"><label>Раздел</label><div class="catpick">${G.cats.map(([k, t]) => `<button data-c="${esc(k)}" aria-pressed="${d.cat === k}">${esc(t)}</button>`).join("")}</div></div>
+        <div class="field"><label for="gSub">Подпись под названием</label><input id="gSub" value="${esc(d.sub || "")}" placeholder="Например: 6,5 см" maxlength="60"></div>
+        <div class="field"><label for="gBy">Автор дизайна</label><input id="gBy" value="${esc(d.by || "")}" placeholder="Например: @golubika" maxlength="60"></div>
+        <div class="field"><label for="gPrice">Цена, ₽</label><input id="gPrice" type="number" inputmode="numeric" min="0" value="${d.price || ""}" placeholder="0">
+          <span class="hint" style="font-size:12px">Если цена зависит от размера, оставьте пустой и укажите цену у каждого размера ниже.</span></div>
+        <label class="check"><input type="checkbox" id="gHide" ${d.hidden ? "checked" : ""}> Скрыть из магазина</label></div>
+      <div class="box"><h3>ВАРИАНТЫ</h3>
+        <p class="hint" style="margin:0;font-size:13px">Размер, акрил, персонаж — всё, что покупатель выбирает. Выбор попадёт в заказ.</p>
+        ${d.opts.map((g, gi) => `<div class="grp" data-g="${gi}">
+          <div class="grp-h"><input class="gname" value="${esc(g.name)}" placeholder="Название, например: Размер" aria-label="Название группы"><button class="rm" data-rmg="${gi}" aria-label="Удалить группу">×</button></div>
+          <div class="seg two" style="margin:8px 0 0"><button data-t="${gi}" data-tv="" aria-pressed="${g.type !== "chars"}">Кнопки</button><button data-t="${gi}" data-tv="chars" aria-pressed="${g.type === "chars"}">С картинками</button></div>
+          ${g.values.map((v, vi) => `<div class="val${g.type === "chars" ? "" : " noimg"}" data-v="${vi}">
+            ${g.type === "chars" ? `<button class="vimg-b" data-img="${gi}:${vi}" aria-label="Фото варианта"><img class="vimg" src="${esc(gPic(v.img))}" alt=""><span>фото</span></button>` : ""}
+            <input class="vl" value="${esc(v.label)}" placeholder="Например: 18 см" aria-label="Вариант">
+            <select class="vm" aria-label="Как влияет на цену"><option value="add" ${v.price ? "" : "selected"}>доплата +</option><option value="price" ${v.price ? "selected" : ""}>цена =</option></select>
+            <input class="vn" type="number" inputmode="numeric" min="0" value="${v.price || v.add || ""}" placeholder="0" aria-label="Рубли">
+            <button class="rm" data-rmv="${gi}:${vi}" aria-label="Удалить вариант">×</button></div>`).join("")}
+          <button class="tiny" data-addv="${gi}">+ Вариант</button></div>`).join("")}
+        <button class="tiny" id="gAddGrp">+ Группа вариантов</button></div>
+      <button class="primary" id="gSave">Сохранить товар</button>
+      ${orig ? `<button class="secondary danger" id="gDel">Удалить товар</button>` : ""}
+      <div style="height:16px"></div>`);
+    const sh = $("sheet");
+    $("gBack").onclick = () => { haptic(); openGoods(); };
+    sh.querySelectorAll(".catpick button").forEach(b => b.onclick = () => { sync(); d.cat = b.dataset.c; haptic(); keepScroll(draw); });
+    $("gPhoto").onclick = async () => { sync(); const u = await pickPhoto(d.name || "товар"); if (u) { d.img = u; keepScroll(draw); toast("Фото загружено"); } };
+    sh.querySelectorAll("[data-img]").forEach(b => b.onclick = async () => { sync(); const [gi, vi] = b.dataset.img.split(":").map(Number);
+      const u = await pickPhoto(d.opts[gi].values[vi].label || "вариант"); if (u) { d.opts[gi].values[vi].img = u; keepScroll(draw); toast("Фото загружено"); } });
+    sh.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { sync(); d.opts[+b.dataset.t].type = b.dataset.tv || undefined; haptic(); keepScroll(draw); });
+    sh.querySelectorAll("[data-rmg]").forEach(b => b.onclick = () => { sync(); d.opts.splice(+b.dataset.rmg, 1); haptic(); keepScroll(draw); });
+    sh.querySelectorAll("[data-rmv]").forEach(b => b.onclick = () => { sync(); const [gi, vi] = b.dataset.rmv.split(":").map(Number); d.opts[gi].values.splice(vi, 1); haptic(); keepScroll(draw); });
+    sh.querySelectorAll("[data-addv]").forEach(b => b.onclick = () => { sync(); d.opts[+b.dataset.addv].values.push({ label: "" }); haptic(); keepScroll(draw);
+      const r = sh.querySelectorAll(`.grp[data-g="${b.dataset.addv}"] .vl`); r[r.length - 1].focus(); });
+    $("gAddGrp").onclick = () => { sync(); d.opts.push({ key: "o" + Date.now().toString(36), name: "", values: [{ label: "" }] }); haptic(); keepScroll(draw); };
+    $("gSave").onclick = () => { sync(); save(); };
+    if ($("gDel")) $("gDel").onclick = () => {
+      if (!delArm) { delArm = true; $("gDel").textContent = "Нажмите ещё раз, чтобы удалить"; haptic("medium"); return; }
+      save(true);
+    };
+  };
+  const keepScroll = f => { const y = $("sheet").scrollTop; f(); $("sheet").scrollTop = y; };
+  async function save(remove) {
+    d.opts = d.opts.map(g => ({ ...g, values: g.values.filter(v => v.label) })).filter(g => g.values.length);
+    if (!remove) {
+      const err = !d.name ? "Напишите название товара" : !d.img ? "Добавьте фото товара" : d.opts.some(g => !g.name) ? "Назовите каждую группу вариантов"
+        : !(d.price || d.opts.some(g => g.values.some(v => v.price))) ? "Укажите цену" : "";
+      if (err) { toast(err); SFX.play("err"); keepScroll(draw); return; }
+    }
+    const next = { ...G, products: remove ? G.products.filter(p => p.id !== d.id) : orig ? G.products.map(p => p.id === d.id ? d : p) : [...G.products, d] };
+    const btn = $(remove ? "gDel" : "gSave"); btn.disabled = true; btn.textContent = "Сохраняю…";
+    try {
+      G = (await api("admin_bfg_save", { catalog: next })).catalog;
+      try { tg.HapticFeedback.notificationOccurred("success"); } catch {}
+      SFX.play("ok"); toast(remove ? "Товар удалён" : "Товар сохранён — уже в магазине"); openGoods();
+    } catch (e) { btn.disabled = false; btn.textContent = remove ? "Удалить товар" : "Сохранить товар"; SFX.play("err"); toast(e.message); }
+  }
+  draw();
+}
+
 function closeOrder() {
   if (open) SFX.play("close");
   open = null;
@@ -977,14 +1169,14 @@ function buildTips() {
   const lastSet = o => { const h = (o.hist || []).filter(x => x.s === o.status).pop(); return h ? h.t : o.t; };
   const paidLong = orders.filter(o => o.status === "paid" && now - lastSet(o) > 3 * day);
   const boughtLong = orders.filter(o => o.status === "bought" && now - lastSet(o) > 7 * day);
-  const act = orders.filter(isActive), sum = act.reduce((a, o) => a + (o.total || 0), 0);
+  const act = orders.filter(isActive), sum = act.filter(o => !isBfg(o)).reduce((a, o) => a + (o.total || 0), 0), sumB = act.filter(isBfg).reduce((a, o) => a + (o.total || 0), 0);
   const doneToday = orders.filter(o => o.status === "done" && new Date(lastSet(o) * 1000).toDateString() === new Date().toDateString()).length;
   if (fresh.length) { const o = first(fresh);
     t.push({ c: o.code, h: `Новых заказов: <b>${fresh.length}</b>. Начни с <b>№${o.code}</b>, он пришёл ${when(o.t).replace(", ", " в ")}.` }); }
   noTrack.forEach(o => t.push({ c: o.code, h: `У <b>№${o.code}</b> статус «Отправлен», но нет трек-номера.` }));
   paidLong.forEach(o => t.push({ c: o.code, h: `<b>№${o.code}</b> оплачен уже ${Math.floor((now - lastSet(o)) / day)} дн. назад. Пора выкупить в Корее.` }));
   boughtLong.forEach(o => t.push({ c: o.code, h: `<b>№${o.code}</b> выкуплен ${Math.floor((now - lastSet(o)) / day)} дн. назад и ещё не отправлен.` }));
-  if (act.length) t.push({ h: `В работе ${act.length} ${plural(act.length, "заказ", "заказа", "заказов")} на <b>${won(sum)}</b>.` });
+  if (act.length) t.push({ h: `В работе ${act.length} ${plural(act.length, "заказ", "заказа", "заказов")} на <b>${[sum ? won(sum) : "", sumB ? rub(sumB) : ""].filter(Boolean).join("</b> и <b>") || won(0)}</b>.` });
   if (doneToday) t.push({ h: `Сегодня доставлено: <b>${doneToday}</b>. ${boss ? "Умница!" : "Красава."}` });
   if (!t.length) t.push({ h: boss ? "Всё спокойно, новых заказов нет. Можно отдохнуть 🍵" : "Система чиста: новых заказов нет." });
   const hr = new Date().getHours();
@@ -1157,7 +1349,8 @@ if (inTg) {
 
 
 // ---------- статистика ----------
-let stPer = "week", stSel = -1, stInfo = null;
+let stPer = "week", stSel = -1, stInfo = null, stShop = "archive";
+const SM = x => stShop === "bfg" ? rub(x) : won(x);
 const DAY = 86400000;
 const dayStart = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x.getTime(); };
 function statBuckets(per) {
@@ -1171,18 +1364,18 @@ function statBuckets(per) {
 function renderStats(anim) {
   if (!inTg || $("stats").hidden) return;
   const B = statBuckets(stPer), from = stPer === "all" ? 0 : B[0].a, to = B[B.length - 1].b, span = to - B[0].a;
-  const ok = orders.filter(o => o.status !== "cancel");
+  const ok = orders.filter(o => o.status !== "cancel" && isBfg(o) === (stShop === "bfg"));
   const inP = (t, a, b) => t * 1000 >= a && t * 1000 < b;
   const cur = ok.filter(o => inP(o.t, from, to)), prev = stPer === "all" ? [] : ok.filter(o => inP(o.t, from - span, from));
   const rev = cur.reduce((x, o) => x + (o.total || 0), 0), prevRev = prev.reduce((x, o) => x + (o.total || 0), 0);
-  const shipped = orders.reduce((x, o) => x + (o.hist || []).filter(h => h.s === "sent" && inP(h.t, from, to)).length, 0);
+  const shipped = orders.filter(o => isBfg(o) === (stShop === "bfg")).reduce((x, o) => x + (o.hist || []).filter(h => h.s === "sent" && inP(h.t, from, to)).length, 0);
   const delta = (a, b) => { if (stPer === "all" || (!a && !b)) return ""; if (!b) return '<i class="up">новое</i>';
     const d = Math.round((a - b) / b * 100); return d > 0 ? `<i class="up">▲ ${d}%</i>` : d < 0 ? `<i class="dn">▼ ${-d}%</i>` : '<i class="eq">= 0%</i>'; };
   const lbl = WHO === "dow" ? { r: "› выручка", n: "› заказов", a: "› средний чек", s: "› отправлено" } : { r: "Выручка", n: "Заказов", a: "Средний чек", s: "Отправлено" };
   $("stKpi").innerHTML = `
-    <div class="kpi"><small>${lbl.r} ${delta(rev, prevRev)}</small><b>${won(rev)}</b></div>
+    <div class="kpi"><small>${lbl.r} ${delta(rev, prevRev)}</small><b>${SM(rev)}</b></div>
     <div class="kpi"><small>${lbl.n} ${delta(cur.length, prev.length)}</small><b>${cur.length}</b></div>
-    <div class="kpi"><small>${lbl.a}</small><b>${cur.length ? won(rev / cur.length) : "—"}</b></div>
+    <div class="kpi"><small>${lbl.a}</small><b>${cur.length ? SM(rev / cur.length) : "—"}</b></div>
     <div class="kpi"><small>${lbl.s}</small><b>${shipped}</b></div>`;
   // график
   const vals = B.map(bk => ok.filter(o => inP(o.t, bk.a, bk.b)).reduce((x, o) => x + (o.total || 0), 0));
@@ -1208,7 +1401,7 @@ function renderStats(anim) {
     vals.forEach((_, i) => svg += `<rect class="hit" data-i="${i}" x="${cw * i}" y="0" width="${cw}" height="${H}"/>`);
     svg += `</svg><div class="tip" id="stTip"></div>`;
     box.innerHTML = svg;
-    const tip = $("stTip"), show = i => { if (i < 0) return; tip.textContent = `${B[i].full}: ${won(vals[i])}`;
+    const tip = $("stTip"), show = i => { if (i < 0) return; tip.textContent = `${B[i].full}: ${SM(vals[i])}`;
       const x = cw * i + cw / 2; tip.style.left = Math.min(Math.max(x / W * 100, 18), 82) + "%"; tip.classList.add("on"); };
     box.querySelectorAll(".hit").forEach(h => h.addEventListener("click", () => { const i = +h.dataset.i; stSel = stSel === i ? -1 : i; haptic("light"); SFX.play("tap"); renderStats(false); }));
     if (stSel >= 0) show(stSel);
@@ -1226,6 +1419,12 @@ function renderStats(anim) {
   $("stTop").hidden = !top.length;
   stInfo.top = top.length ? top[0][0] : null;
 }
+document.querySelectorAll("#stShop button").forEach(b => b.onclick = () => {
+  if (stShop === b.dataset.m) return;
+  stShop = b.dataset.m; stSel = -1; haptic();
+  document.querySelectorAll("#stShop button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  renderStats(true);
+});
 document.querySelectorAll("#stPer button").forEach(b => b.onclick = () => {
   if (stPer === b.dataset.p) return;
   stPer = b.dataset.p; stSel = -1; haptic();
@@ -1241,18 +1440,18 @@ function palLines() {
   if (!i || !i.n) return [boss ? "Заказов нет. Значит, сёрфим." : "Данных нет. Эксперимент продолжается."];
   const per = PER_NAME[i.per];
   if (boss) {
-    out.push(`За ${per} — <b>${won(i.rev)}</b>. Неплохо. Пойду волну ловить.`);
-    if (i.best) out.push(`Лучший день — ${esc(i.best.lab)}: <b>${won(i.best.v)}</b>. Вот это была волна.`);
+    out.push(`За ${per} — <b>${SM(i.rev)}</b>. Неплохо. Пойду волну ловить.`);
+    if (i.best) out.push(`Лучший день — ${esc(i.best.lab)}: <b>${SM(i.best.v)}</b>. Вот это была волна.`);
     if (i.top) out.push(`Чаще всего берут «${esc(i.top)}». Даже я бы взял.`);
-    out.push(`Средний чек <b>${won(i.avg)}</b>. Как доска для сёрфа. Ну, почти.`);
+    out.push(`Средний чек <b>${SM(i.avg)}</b>. Как доска для сёрфа. Ну, почти.`);
     if (i.shipped) out.push(`Отправили <b>${i.shipped}</b>. Пусть плывут.`);
     if (i.d !== null) out.push(i.d >= 0 ? `Выручка выросла на <b>${i.d}%</b>. Можно в отпуск.` : `Выручка упала на <b>${-i.d}%</b>. Не паникуй, это отлив.`);
     out.push("Не трогай, я на пляже.", "Статистика — как море. Главное — поймать волну.", "Сэд Чан, когда в Сочи?", "Солнце слепит. Читай цифры сама.");
   } else {
-    out.push(`Анализ завершён: <b>${won(i.rev)}</b> за ${per}. Фантастика.`);
-    if (i.best) out.push(`Пиковый день — ${esc(i.best.lab)}: <b>${won(i.best.v)}</b>. Беру в кадр.`);
+    out.push(`Анализ завершён: <b>${SM(i.rev)}</b> за ${per}. Фантастика.`);
+    if (i.best) out.push(`Пиковый день — ${esc(i.best.lab)}: <b>${SM(i.best.v)}</b>. Беру в кадр.`);
     if (i.top) out.push(`Топ-товар: «${esc(i.top)}». Тянется к покупателям сам.`);
-    out.push(`Средний чек: <b>${won(i.avg)}</b>. Растягиваем дальше?`);
+    out.push(`Средний чек: <b>${SM(i.avg)}</b>. Растягиваем дальше?`);
     if (i.shipped) out.push(`Отправлено: <b>${i.shipped}</b>. Логистика под контролем.`);
     if (i.d !== null) out.push(i.d >= 0 ? `Рост <b>${i.d}%</b>. Могу дотянуться и выше.` : `Минус <b>${-i.d}%</b>. Растянем бюджет.`);
     out.push("Всё в кадре. Работаем.", "Наука, Дов. Чистая наука.", "Обнял бы этот график, но руки заняты.");
@@ -1288,8 +1487,8 @@ function liveNews(before) {
   let tip;
   if (fresh.length) {
     const o = fresh[0];
-    toast(fresh.length > 1 ? `Новых заказов: ${fresh.length}` : `Новый заказ №${o.code} · ${won(o.total)}`);
-    tip = { c: o.code, h: WHO === "boss" ? `Ой! Новый заказ <b>№${o.code}</b>: ${esc(name(o.user || {}))}, <b>${won(o.total)}</b> ✿` : `Входящий заказ <b>№${o.code}</b> · ${esc(name(o.user || {}))} · <b>${won(o.total)}</b>` };
+    toast(fresh.length > 1 ? `Новых заказов: ${fresh.length}` : `Новый заказ №${o.code} · ${money(o, o.total)}`);
+    tip = { c: o.code, h: WHO === "boss" ? `Ой! Новый заказ <b>№${o.code}</b>: ${esc(name(o.user || {}))}, <b>${money(o, o.total)}</b>${isBfg(o) ? " — наши товары" : ""} ✿` : `Входящий заказ <b>№${o.code}</b>${isBfg(o) ? " [BFG]" : ""} · ${esc(name(o.user || {}))} · <b>${money(o, o.total)}</b>` };
   } else {
     const o = moved[0], h = (o.hist || []).filter(x => x.s).pop();
     toast(`${h.by}: №${o.code} → ${STATUS[o.status][0]}`);
@@ -1500,7 +1699,7 @@ function guard() {
     man.classList.remove("huff"); void man.offsetWidth; man.classList.add("huff");
     clearTimeout(t); t = setTimeout(() => talk(GUARD_LINES[0]), 9000);
   };
-  document.querySelectorAll(".bot").forEach(b => b.addEventListener("click", () => talk(b.dataset.u === "Huism_bot" ? "Вот. Курс воны. Молодец." : "Вот. Магазин. Умница.")));
+  document.querySelectorAll(".bot").forEach(b => b.addEventListener("click", () => talk(b.dataset.u === "Huism_bot" ? "Вот. Курс воны. Молодец." : b.dataset.u === "BFGgroup82_bot" ? "Вот. Наши товары. Красота." : "Вот. Магазин. Умница.")));
 }
 
 // ---------- заставка при входе ----------
@@ -1546,6 +1745,7 @@ if (!inTg) {
   const snd = $("snd"); snd.hidden = false; snd.setAttribute("aria-pressed", SFX.on);
   snd.onclick = () => { haptic(); const v = SFX.toggle(); snd.setAttribute("aria-pressed", v); toast(v ? "Звук включён" : "Звук выключен"); };
   $("bots").hidden = false; guard(); $("stats").hidden = false; statPal();
+  $("goodsBtn").onclick = () => { haptic(); SFX.play("open"); openGoods(); };
   document.querySelectorAll(".bot").forEach(b => b.onclick = () => {
     haptic("medium"); SFX.play("open");
     const url = "https://t.me/" + b.dataset.u;
