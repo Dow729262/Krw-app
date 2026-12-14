@@ -81,11 +81,20 @@
   .chip { padding: 10px 14px; border-radius: 12px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--line); font-weight: 700; font-size: 14px; transition: box-shadow .2s, background .2s; }
   .chip small { display: block; font-weight: 600; font-size: 12px; color: var(--hint); }
   .chip[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--brown); background: #fff; }
-  .chars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .char { border-radius: 12px; overflow: hidden; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--line); text-align: center; padding-bottom: 6px; transition: box-shadow .2s, transform .2s; }
-  .char img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
-  .char span { display: block; font-size: 12px; font-weight: 700; margin-top: 5px; padding: 0 4px; line-height: 1.2; }
-  .char[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--brown); transform: translateY(-2px); }
+  .chars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .char { position: relative; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; background: var(--card); text-align: center;
+    box-shadow: 0 1px 0 var(--line), 0 6px 14px -10px rgba(80,55,30,.45); }
+  .char::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1.5px var(--line); pointer-events: none; transition: box-shadow .25s var(--ease); }
+  .char[aria-pressed="true"]::after { box-shadow: inset 0 0 0 3px var(--brown); }
+  .char .im { display: block; aspect-ratio: 3 / 4; background: var(--soft); overflow: hidden; }
+  .char img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; opacity: 0; transition: opacity .35s var(--ease), transform .45s var(--spring); }
+  .char img.ld { opacity: 1; }
+  .char[aria-pressed="true"] img { transform: scale(1.04); }
+  .char span { display: flex; align-items: center; justify-content: center; min-height: 2.9em; padding: 4px 6px; font-size: 13px; font-weight: 700; line-height: 1.15; }
+  .char[aria-pressed="true"] span { color: var(--brown-d); }
+  .char .ok { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; background: var(--brown); color: #fff; font-size: 13px; line-height: 22px;
+    transform: scale(0); transition: transform .35s var(--spring); z-index: 1; }
+  .char[aria-pressed="true"] .ok { transform: scale(1); }
   .buy { position: sticky; bottom: 0; display: flex; align-items: center; gap: 10px; margin: 18px -16px 0; padding: 12px 16px; background: var(--paper); border-top: 1px solid var(--line); }
   .qty { display: flex; align-items: center; border-radius: 12px; box-shadow: inset 0 0 0 1.5px var(--line); }
   .qty button { width: 40px; height: 44px; font-size: 20px; font-weight: 700; }
@@ -113,6 +122,32 @@
   .empty { text-align: center; padding: 30px 10px; color: var(--hint); }
   .toast { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top)); z-index: 40; transform: translate(-50%, -150%); padding: 10px 16px; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 700; font-size: 14px; transition: transform .35s cubic-bezier(.3,1.3,.5,1); }
   .toast.on { transform: translate(-50%, 0); }
+  /* ── плавность, как в админке ── */
+  :root { --ease: cubic-bezier(.22,.8,.24,1); --spring: cubic-bezier(.3,1.45,.55,1); }
+  .p, .tab, .chip, .char, .primary, .qty button, .bar button, .x, .line .qty button {
+    transition: transform .22s var(--spring), background-color .25s var(--ease), color .25s var(--ease), box-shadow .25s var(--ease); }
+  .p:active, .char:active { transform: scale(.96); transition-duration: .08s; }
+  .tab:active, .chip:active, .x:active, .qty button:active { transform: scale(.92); transition-duration: .08s; }
+  .primary:active, .bar button:active { transform: scale(.97); transition-duration: .08s; }
+  .p, .tab, .chip, .char, .primary, .bar button { position: relative; overflow: hidden; isolation: isolate; }
+  .glowfx { position: absolute; z-index: -1; pointer-events: none; width: 220px; height: 220px; margin: -110px 0 0 -110px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(138,109,82,.32) 0%, rgba(138,109,82,.12) 40%, transparent 70%);
+    transform: scale(.2); opacity: 0; animation: glowfx .75s var(--ease) forwards; }
+  .primary .glowfx, .bar .glowfx, .tab[aria-pressed="true"] .glowfx { background: radial-gradient(circle, rgba(255,255,255,.35) 0%, rgba(255,255,255,.12) 40%, transparent 70%); }
+  @keyframes glowfx { 15% { opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
+  .sheet { transition: transform .45s var(--spring); }
+  .sheet:not(.on) { transition: transform .3s var(--ease); }
+  .sheet.drag { transition: none; }
+  .grab { touch-action: none; padding: 6px 0; margin-top: -6px; box-sizing: content-box; background-clip: content-box; }
+  .sheet.enter #sh > * { animation: rise .42s var(--ease) both; }
+  .sheet.enter #sh > :nth-child(2) { animation-delay: .04s; } .sheet.enter #sh > :nth-child(3) { animation-delay: .08s; }
+  .sheet.enter #sh > :nth-child(4) { animation-delay: .12s; } .sheet.enter #sh > :nth-child(n+5) { animation-delay: .16s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+  .grid .p { animation: rise .42s var(--ease) both; animation-delay: calc(var(--i, 0) * 45ms); }
+  .hero img.sw { animation: swap .35s var(--ease); }
+  @keyframes swap { from { opacity: .2; transform: scale(.985); } }
+  .scrim { transition: opacity .3s var(--ease); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+  .bar b { transition: transform .3s var(--spring); } .bar.bump b { transform: scale(1.12); }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -198,11 +233,18 @@ function drawMain() {
     <p class="note">У каждого товара свой автор дизайна.</p>`;
   $("main").innerHTML = cat === "all" ? CATS.filter(([k]) => k !== "all" && k !== "authors").map(([k, l]) => sec(k, l)).join("") + (AUTHORS.length ? authors : "")
     : cat === "authors" ? authors : sec(cat, CATS.find(c => c[0] === cat)[1]);
+  $("main").querySelectorAll(".grid").forEach(g => g.querySelectorAll(".p").forEach((p, i) => p.style.setProperty("--i", Math.min(i, 8))));
   $("main").querySelectorAll(".p").forEach(b => b.onclick = () => { haptic(); openProduct(b.dataset.id); });
 }
 
 // ---------- шторка ----------
-const open = () => { $("scrim").classList.add("on"); $("sheet").classList.add("on"); document.body.style.overflow = "hidden"; };
+const open = () => {
+  const sh = $("sheet"); sh.style.transform = ""; $("scrim").style.opacity = "";
+  if (!sh.classList.contains("on")) { sh.classList.add("enter"); clearTimeout(sh._e); sh._e = setTimeout(() => sh.classList.remove("enter"), 700); }
+  $("scrim").classList.add("on"); sh.classList.add("on"); document.body.style.overflow = "hidden";
+};
+// картинки проявляются, когда загрузятся (а не мигают пустыми карточками)
+const fadeIn = root => root.querySelectorAll(".char img").forEach(im => { if (im.complete && im.naturalWidth) im.classList.add("ld"); else im.onload = () => im.classList.add("ld"); im.onerror = () => im.classList.add("ld"); });
 const close = () => { $("scrim").classList.remove("on"); $("sheet").classList.remove("on"); document.body.style.overflow = ""; try { tg.BackButton.hide(); } catch {} };
 $("x").onclick = close; $("scrim").onclick = close;
 try { tg.BackButton.onClick(close); } catch {}
@@ -216,18 +258,26 @@ function openProduct(id) {
     $("sh").innerHTML = `<div class="hero"><img id="heroImg" src="${esc(pic(charSel ? charSel.values[sel[charSel.key]].img : p.img))}" alt=""></div>
       <h3>${esc(p.name)}</h3><div class="meta">${esc(p.sub || "")}${p.by ? (p.sub ? " · " : "") + "дизайн " + esc(p.by) : ""}</div>
       ${(p.opts || []).map(o => `<div class="opt"><h4>${o.name}${o.type === "chars" && sel[o.key] < 0 ? " — выберите" : ""}</h4>${o.type === "chars"
-        ? `<div class="chars">${o.values.map((v, i) => `<button class="char" data-k="${o.key}" data-i="${i}" aria-pressed="${sel[o.key] === i}"><img src="${esc(pic(v.img))}" alt="" loading="lazy"><span>${esc(v.label)}</span></button>`).join("")}</div>`
+        ? `<div class="chars">${o.values.map((v, i) => `<button class="char" data-k="${o.key}" data-i="${i}" aria-pressed="${sel[o.key] === i}"><i class="ok" aria-hidden="true">✓</i><span class="im"><img src="${esc(pic(v.img))}" alt="" decoding="async"></span><span>${esc(v.label)}</span></button>`).join("")}</div>`
         : `<div class="chips">${o.values.map((v, i) => `<button class="chip" data-k="${o.key}" data-i="${i}" aria-pressed="${sel[o.key] === i}">${esc(v.label)}<small>${v.price ? rub(v.price) : v.add ? "+" + rub(v.add) : "без доплаты"}</small></button>`).join("")}</div>`}</div>`).join("")}
       <div class="buy"><div class="qty"><button id="qm" aria-label="Меньше">−</button><b id="qv" class="num">${q}</b><button id="qp" aria-label="Больше">+</button></div>
         <button class="primary" id="add">${ready ? "В корзину · " + rub(price * q) : "Выберите персонажа"}</button></div>`;
-    $("sh").querySelectorAll("[data-k]").forEach(b => b.onclick = () => { sel[b.dataset.k] = +b.dataset.i; haptic(); draw(); });
-    $("qm").onclick = () => { if (q > 1) { q--; haptic(); draw(); } };
-    $("qp").onclick = () => { if (q < 20) { q++; haptic(); draw(); } };
+    fadeIn($("sh"));
+    $("sh").querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
+      if (sel[b.dataset.k] === +b.dataset.i) return;
+      sel[b.dataset.k] = +b.dataset.i; haptic(); try { tg.HapticFeedback.selectionChanged(); } catch {}
+      const y = $("sheet").scrollTop; draw(); $("sheet").scrollTop = y; $("sheet").querySelectorAll(".char img").forEach(i => i.classList.add("ld"));
+      if (b.classList.contains("char")) { const h = $("heroImg"); h.classList.remove("sw"); void h.offsetWidth; h.classList.add("sw"); }
+    });
+    const redraw = () => { const y = $("sheet").scrollTop; draw(); $("sheet").scrollTop = y; $("sheet").querySelectorAll(".char img").forEach(i => i.classList.add("ld")); };
+    $("qm").onclick = () => { if (q > 1) { q--; haptic(); redraw(); } };
+    $("qp").onclick = () => { if (q < 20) { q++; haptic(); redraw(); } };
     $("add").onclick = () => {
       if (!ready) { haptic("medium"); $("sh").querySelector(".chars")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
       const key = p.id + "|" + JSON.stringify(sel), had = cart.find(l => l.key === key);
       if (had) had.q += q; else cart.push({ key, id: p.id, sel: { ...sel }, name: p.name, opts: selText(p, sel), img: charSel ? charSel.values[sel[charSel.key]].img : p.img, price, q });
       saveCart(); try { tg.HapticFeedback.notificationOccurred("success"); } catch {}
+      const bar = $("bar"); bar.classList.remove("bump"); void bar.offsetWidth; bar.classList.add("bump"); setTimeout(() => bar.classList.remove("bump"), 400);
       toast("Добавлено в корзину"); close();
     };
   };
@@ -238,7 +288,7 @@ function openCart() {
   const draw = () => {
     if (!cart.length) { $("sh").innerHTML = `<div class="empty"><h3>Корзина пуста</h3><p>Загляните в каталог, там много красивого.</p></div>`; return; }
     const s = cart.reduce((a, l) => a + l.q * l.price, 0);
-    $("sh").innerHTML = `<h3>Корзина</h3>${cart.map((l, i) => `<div class="line"><img src="${esc(pic(l.img))}" alt="">
+    $("sh").innerHTML = `<h3>Корзина</h3>${cart.map((l, i) => `<div class="line"><img src="${esc(pic(l.img))}" alt="" decoding="async">
         <div><b>${esc(l.name)}</b><small>${esc(l.opts || "")}</small><div class="qty"><button data-m="${i}" aria-label="Меньше">−</button><b class="num">${l.q}</b><button data-p="${i}" aria-label="Больше">+</button></div></div>
         <div class="pr num">${rub(l.q * l.price)}</div></div>`).join("")}
       <div class="sum"><span>Итого</span><span class="num">${rub(s)}</span></div>
@@ -292,6 +342,40 @@ function openCheckout() {
   }
   draw(); $("sheet").scrollTop = 0;
 }
+
+document.addEventListener("pointerdown", e => {
+  const b = e.target.closest(".p, .tab, .chip, .char, .primary, .bar button");
+  if (!b || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const r = b.getBoundingClientRect(), g = document.createElement("span");
+  g.className = "glowfx"; g.style.left = (e.clientX - r.left) + "px"; g.style.top = (e.clientY - r.top) + "px";
+  b.appendChild(g); setTimeout(() => g.remove(), 800);
+}, { passive: true });
+try { tg.disableVerticalSwipes(); } catch {}
+// шторка: смахнуть вниз, чтобы закрыть
+(() => {
+  const sh = $("sheet"), sc = $("scrim");
+  let y0 = null, dy = 0, t0 = 0;
+  sh.addEventListener("touchstart", e => {
+    if (sh.scrollTop > 0 || e.target.closest("input, textarea")) { y0 = null; return; }
+    y0 = e.touches[0].clientY; dy = 0; t0 = Date.now();
+  }, { passive: true });
+  sh.addEventListener("touchmove", e => {
+    if (y0 === null) return;
+    dy = e.touches[0].clientY - y0;
+    if (dy <= 0 || sh.scrollTop > 0) { if (sh.classList.contains("drag")) { sh.classList.remove("drag"); sh.style.transform = ""; sc.style.opacity = ""; } y0 = dy < 0 ? null : y0; return; }
+    if (e.cancelable) e.preventDefault();
+    sh.classList.add("drag");
+    const d = dy < 120 ? dy : 120 + (dy - 120) * .6;
+    sh.style.transform = `translateY(${d}px)`; sc.style.opacity = String(Math.max(0, 1 - d / 400));
+  }, { passive: false });
+  sh.addEventListener("touchend", () => {
+    if (y0 === null) return;
+    const fast = dy > 40 && Date.now() - t0 < 250;
+    sh.classList.remove("drag"); y0 = null;
+    if (dy > 110 || fast) { haptic("light"); close(); }
+    sh.style.transform = ""; sc.style.opacity = "";
+  });
+})();
 
 let tt; function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("on"), 1800); }
 
